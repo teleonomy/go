@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - unconvert
+  exclusions:
+    generated: strict
+    rules:
+      # Tests and tools read files named by their own arguments and call local servers.
+      - path: _test\.go|internal/tools/|testdata/
+        linters: [gosec, errcheck]
+formatters:
+  enable:
+    - gofmt
+    - goimports
