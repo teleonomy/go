@@ -1,0 +1,616 @@
+{
+  "teleonomy.credentials.v1.CredentialService.GetEncryptionKey": {
+    "method": "GET",
+    "path": "/v1/encryptionKey",
+    "symbol": "Credentials.GetEncryptionKey"
+  },
+  "teleonomy.directory.v1.AuthService.ExchangeLoginCode": {
+    "method": "POST",
+    "path": "/v1/loginCodes:exchangeLoginCode",
+    "symbol": "Auth.ExchangeLoginCode"
+  },
+  "teleonomy.directory.v1.AuthService.GetMe": {
+    "method": "GET",
+    "path": "/v1/me",
+    "symbol": "Auth.GetMe"
+  },
+  "teleonomy.directory.v1.AuthService.SignOut": {
+    "method": "POST",
+    "path": "/v1/me:signOut",
+    "symbol": "Auth.SignOut"
+  },
+  "teleonomy.directory.v1.OrganizationService.ListOrganizations": {
+    "method": "GET",
+    "path": "/v1/organizations",
+    "symbol": "Organizations.List"
+  },
+  "teleonomy.directory.v1.OrganizationService.CreateOrganization": {
+    "method": "POST",
+    "path": "/v1/organizations",
+    "symbol": "Organizations.Create"
+  },
+  "teleonomy.directory.v1.OrganizationService.GetOrganization": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}",
+    "symbol": "Organizations.Get"
+  },
+  "teleonomy.billing.v1.BillingService.GetBilling": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}/billing",
+    "symbol": "Billing.Get"
+  },
+  "teleonomy.billing.v1.BillingService.ConfirmCheckout": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/billing:confirmCheckout",
+    "symbol": "Billing.ConfirmCheckout"
+  },
+  "teleonomy.billing.v1.BillingService.EndTrial": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/billing:endTrial",
+    "symbol": "Billing.EndTrial"
+  },
+  "teleonomy.billing.v1.BillingService.OpenPortal": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/billing:openPortal",
+    "symbol": "Billing.OpenPortal"
+  },
+  "teleonomy.billing.v1.BillingService.StartCheckout": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/billing:startCheckout",
+    "symbol": "Billing.StartCheckout"
+  },
+  "teleonomy.directory.v1.ProjectService.GetProjectDeletion": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}/operations/{operation}",
+    "symbol": "Projects.GetProjectDeletion"
+  },
+  "teleonomy.directory.v1.ProjectService.ListProjects": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}/projects",
+    "symbol": "Projects.List"
+  },
+  "teleonomy.directory.v1.TokenService.ListTokens": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}/tokens",
+    "symbol": "Tokens.List"
+  },
+  "teleonomy.directory.v1.TokenService.CreateToken": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/tokens",
+    "symbol": "Tokens.Create"
+  },
+  "teleonomy.directory.v1.TokenService.GetToken": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}/tokens/{token}",
+    "symbol": "Tokens.Get"
+  },
+  "teleonomy.directory.v1.TokenService.RevokeToken": {
+    "method": "POST",
+    "path": "/v1/organizations/{organization}/tokens/{token}:revoke",
+    "symbol": "Tokens.Revoke"
+  },
+  "teleonomy.compute.v1.UsageService.QueryOrganizationUsage": {
+    "method": "GET",
+    "path": "/v1/organizations/{organization}:queryUsage",
+    "symbol": "Usage.QueryOrganizationUsage"
+  },
+  "teleonomy.directory.v1.ProjectService.CreateProject": {
+    "method": "POST",
+    "path": "/v1/projects",
+    "symbol": "Projects.Create"
+  },
+  "teleonomy.directory.v1.ProjectService.GetProject": {
+    "method": "GET",
+    "path": "/v1/projects/{project}",
+    "symbol": "Projects.Get"
+  },
+  "teleonomy.directory.v1.ProjectService.DeleteProject": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}",
+    "symbol": "Projects.Delete"
+  },
+  "teleonomy.credentials.v1.CredentialService.ListCredentials": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials",
+    "symbol": "Credentials.List"
+  },
+  "teleonomy.credentials.v1.CredentialService.CreateCredential": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/credentials",
+    "symbol": "Credentials.Create"
+  },
+  "teleonomy.credentials.v1.CredentialService.GetCredential": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}",
+    "symbol": "Credentials.Get"
+  },
+  "teleonomy.credentials.v1.CredentialService.UpdateCredential": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/credentials/{credential}",
+    "symbol": "Credentials.Update"
+  },
+  "teleonomy.credentials.v1.CredentialService.GetOauthClient": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}/oauthClient",
+    "symbol": "Credentials.GetOAuthClient"
+  },
+  "teleonomy.credentials.v1.CredentialService.UpdateOauthClient": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/credentials/{credential}/oauthClient",
+    "symbol": "Credentials.UpdateOAuthClient"
+  },
+  "teleonomy.credentials.v1.CredentialService.GetOauthFlow": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}/oauthFlows/{oauthFlow}",
+    "symbol": "Credentials.GetOAuthFlow"
+  },
+  "teleonomy.credentials.v1.CredentialService.GetOauthStatus": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}/oauthStatus",
+    "symbol": "Credentials.GetOAuthStatus"
+  },
+  "teleonomy.credentials.v1.CredentialService.ListVersions": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}/versions",
+    "symbol": "Credentials.ListVersions"
+  },
+  "teleonomy.credentials.v1.CredentialService.GetVersion": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/credentials/{credential}/versions/{version}",
+    "symbol": "Credentials.GetVersion"
+  },
+  "teleonomy.credentials.v1.CredentialService.DisableVersion": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/credentials/{credential}/versions/{version}:disable",
+    "symbol": "Credentials.DisableVersion"
+  },
+  "teleonomy.credentials.v1.CredentialService.AddVersion": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/credentials/{credential}:addVersion",
+    "symbol": "Credentials.AddVersion"
+  },
+  "teleonomy.credentials.v1.CredentialService.DisconnectCredential": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/credentials/{credential}:disconnect",
+    "symbol": "Credentials.DisconnectCredential"
+  },
+  "teleonomy.credentials.v1.CredentialService.UseVersion": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/credentials/{credential}:useVersion",
+    "symbol": "Credentials.UseVersion"
+  },
+  "teleonomy.compute.v1.EnvironmentVariableService.ListEnvironmentVariables": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/environmentVariables",
+    "symbol": "EnvironmentVariables.List"
+  },
+  "teleonomy.compute.v1.EnvironmentVariableService.CreateEnvironmentVariable": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/environmentVariables",
+    "symbol": "EnvironmentVariables.Create"
+  },
+  "teleonomy.compute.v1.EnvironmentVariableService.GetEnvironmentVariable": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/environmentVariables/{environmentVariable}",
+    "symbol": "EnvironmentVariables.Get"
+  },
+  "teleonomy.compute.v1.EnvironmentVariableService.DeleteEnvironmentVariable": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/environmentVariables/{environmentVariable}",
+    "symbol": "EnvironmentVariables.Delete"
+  },
+  "teleonomy.compute.v1.EnvironmentVariableService.UpdateEnvironmentVariable": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/environmentVariables/{environmentVariable}",
+    "symbol": "EnvironmentVariables.Update"
+  },
+  "teleonomy.functions.v1.FunctionsService.ListFunctions": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/functions",
+    "symbol": "Functions.List",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.CreateFunction": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/functions",
+    "symbol": "Functions.Create",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.GetFunction": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/functions/{function}",
+    "symbol": "Functions.Get",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.DeleteFunction": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/functions/{function}",
+    "symbol": "Functions.Delete",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.UpdateFunction": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/functions/{function}",
+    "symbol": "Functions.Update",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.ListRuns": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/functions/{function}/runs",
+    "symbol": "Functions.ListRuns",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.GetRun": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/functions/{function}/runs/{run}",
+    "symbol": "Functions.GetRun",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.WaitRun": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/functions/{function}/runs/{run}:wait",
+    "symbol": "Functions.WaitRun",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.CallFunction": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/functions/{function}:call",
+    "symbol": "Functions.Call",
+    "stage": "alpha"
+  },
+  "teleonomy.functions.v1.FunctionsService.InvokeFunction": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/functions/{function}:invoke",
+    "symbol": "Functions.Invoke",
+    "stage": "alpha"
+  },
+  "teleonomy.directory.v1.ManagedIdentityService.ListIdentities": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities",
+    "symbol": "Identities.List"
+  },
+  "teleonomy.identities.v1.IdentityService.CreateIdentity": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities",
+    "symbol": "Identities.Create"
+  },
+  "teleonomy.directory.v1.ManagedIdentityService.GetIdentity": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}",
+    "symbol": "Identities.Get"
+  },
+  "teleonomy.directory.v1.ManagedIdentityService.DeleteManagedIdentity": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/identities/{identity}",
+    "symbol": "Identities.DeleteManaged"
+  },
+  "teleonomy.identities.v1.IdentityService.GetAccess": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/access",
+    "symbol": "Identities.GetAccess"
+  },
+  "teleonomy.identities.v1.IdentityService.UpdateAccess": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/identities/{identity}/access",
+    "symbol": "Identities.UpdateAccess"
+  },
+  "teleonomy.agents.v1.AgentConfigService.GetAgentConfig": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/agentConfig",
+    "symbol": "AgentConfig.Get",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.AgentConfigService.UpdateAgentConfig": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/identities/{identity}/agentConfig",
+    "symbol": "AgentConfig.Update",
+    "stage": "alpha"
+  },
+  "teleonomy.sessions.v1.SessionService.ListSessions": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions",
+    "symbol": "Sessions.List"
+  },
+  "teleonomy.sessions.v1.SessionService.GetSession": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}",
+    "symbol": "Sessions.Get"
+  },
+  "teleonomy.sessions.v1.SessionService.UpdateSession": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}",
+    "symbol": "Sessions.Update"
+  },
+  "teleonomy.sessions.v1.SessionService.ListRecords": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}/records",
+    "symbol": "Sessions.ListRecords"
+  },
+  "teleonomy.sessions.v1.SessionService.GetRecord": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}/records/{record}",
+    "symbol": "Sessions.GetRecord"
+  },
+  "teleonomy.sessions.v1.SessionService.ListTurns": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}/turns",
+    "symbol": "Sessions.ListTurns"
+  },
+  "teleonomy.sessions.v1.SessionService.GetTurn": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}/turns/{turn}",
+    "symbol": "Sessions.GetTurn"
+  },
+  "teleonomy.sessions.v1.SessionService.CancelTurn": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}:cancelTurn",
+    "symbol": "Sessions.CancelTurn"
+  },
+  "teleonomy.sessions.v1.SessionService.TakeSession": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions/{session}:take",
+    "symbol": "Sessions.TakeSession"
+  },
+  "teleonomy.sessions.v1.SessionService.SendMessage": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities/{identity}/sessions:sendMessage",
+    "symbol": "Sessions.SendMessage"
+  },
+  "teleonomy.identities.v1.IdentityService.DisableIdentity": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities/{identity}:disable",
+    "symbol": "Identities.DisableIdentity"
+  },
+  "teleonomy.directory.v1.ManagedIdentityService.CreateManagedIdentity": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/identities:createManaged",
+    "symbol": "Identities.CreateManaged"
+  },
+  "teleonomy.compute.v1.MachineService.ListMachines": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines",
+    "symbol": "Machines.List"
+  },
+  "teleonomy.compute.v1.MachineService.CreateMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines",
+    "symbol": "Machines.Create"
+  },
+  "teleonomy.compute.v1.MachineService.GetMachine": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines/{machine}",
+    "symbol": "Machines.Get"
+  },
+  "teleonomy.compute.v1.MachineService.DeleteMachine": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/machines/{machine}",
+    "symbol": "Machines.Delete"
+  },
+  "teleonomy.compute.v1.MachineService.UpdateMachine": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/machines/{machine}",
+    "symbol": "Machines.Update"
+  },
+  "teleonomy.compute.v1.MachineService.ListMachineFiles": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines/{machine}/files",
+    "symbol": "Machines.ListMachineFiles"
+  },
+  "teleonomy.compute.v1.MachineService.ListProcesses": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines/{machine}/processes",
+    "symbol": "Machines.ListProcesses"
+  },
+  "teleonomy.compute.v1.MachineService.AddMachineFolder": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:addFolder",
+    "symbol": "Machines.AddMachineFolder"
+  },
+  "teleonomy.compute.v1.MachineService.AttachVolume": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:attachVolume",
+    "symbol": "Machines.AttachVolume"
+  },
+  "teleonomy.compute.v1.MachineService.DetachVolume": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:detachVolume",
+    "symbol": "Machines.DetachVolume"
+  },
+  "teleonomy.compute.v1.MachineService.DownloadMachineFile": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines/{machine}:downloadFile",
+    "symbol": "Machines.DownloadMachineFile"
+  },
+  "teleonomy.compute.v1.MachineService.EnableMachineAgent": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:enableAgent",
+    "symbol": "Machines.EnableMachineAgent"
+  },
+  "teleonomy.compute.v1.MachineService.ExpungeMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:expunge",
+    "symbol": "Machines.Expunge"
+  },
+  "teleonomy.compute.v1.MachineService.GenerateTunnelTicket": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:generateTunnelTicket",
+    "symbol": "Machines.GenerateTunnelTicket"
+  },
+  "teleonomy.compute.v1.MachineService.QueryMachineUsage": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/machines/{machine}:queryUsage",
+    "symbol": "Machines.QueryMachineUsage"
+  },
+  "teleonomy.compute.v1.MachineService.RemoveMachineFile": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:removeFile",
+    "symbol": "Machines.RemoveMachineFile"
+  },
+  "teleonomy.compute.v1.MachineService.StartMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:start",
+    "symbol": "Machines.Start"
+  },
+  "teleonomy.compute.v1.MachineService.StopMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:stop",
+    "symbol": "Machines.Stop"
+  },
+  "teleonomy.compute.v1.MachineService.SuspendMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:suspend",
+    "symbol": "Machines.Suspend"
+  },
+  "teleonomy.compute.v1.MachineService.UndeleteMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:undelete",
+    "symbol": "Machines.Undelete"
+  },
+  "teleonomy.compute.v1.MachineService.WakeMachine": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:wake",
+    "symbol": "Machines.Wake"
+  },
+  "teleonomy.compute.v1.MachineService.WriteMachineFile": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/machines/{machine}:writeFile",
+    "symbol": "Machines.WriteMachineFile"
+  },
+  "teleonomy.network.v1.NetworkPolicyService.GetNetworkPolicy": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/networkPolicy",
+    "symbol": "NetworkPolicy.Get"
+  },
+  "teleonomy.network.v1.NetworkPolicyService.UpdateNetworkPolicy": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/networkPolicy",
+    "symbol": "NetworkPolicy.Update"
+  },
+  "teleonomy.network.v1.NetworkPolicyService.ValidateNetworkPolicy": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/networkPolicy:validate",
+    "symbol": "NetworkPolicy.ValidateNetworkPolicy"
+  },
+  "teleonomy.agents.v1.SkillService.ListSkills": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/skills",
+    "symbol": "Skills.List",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.CreateSkill": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/skills",
+    "symbol": "Skills.Create",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.GetSkill": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/skills/{skill}",
+    "symbol": "Skills.Get",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.DeleteSkill": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/skills/{skill}",
+    "symbol": "Skills.Delete",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.UpdateSkill": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/skills/{skill}",
+    "symbol": "Skills.Update",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.ListSkillRevisions": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/skills/{skill}/revisions",
+    "symbol": "Skills.ListSkillRevisions",
+    "stage": "alpha"
+  },
+  "teleonomy.agents.v1.SkillService.GetSkillRevision": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/skills/{skill}/revisions/{revision}",
+    "symbol": "Skills.GetSkillRevision",
+    "stage": "alpha"
+  },
+  "teleonomy.compute.v1.SshKeyService.ListSshKeys": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/sshKeys",
+    "symbol": "SSHKeys.List"
+  },
+  "teleonomy.compute.v1.SshKeyService.CreateSshKey": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/sshKeys",
+    "symbol": "SSHKeys.Create"
+  },
+  "teleonomy.compute.v1.SshKeyService.GetSshKey": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/sshKeys/{sshKey}",
+    "symbol": "SSHKeys.Get"
+  },
+  "teleonomy.compute.v1.SshKeyService.DeleteSshKey": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/sshKeys/{sshKey}",
+    "symbol": "SSHKeys.Delete"
+  },
+  "teleonomy.compute.v1.VolumeService.ListVolumes": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/volumes",
+    "symbol": "Volumes.List"
+  },
+  "teleonomy.compute.v1.VolumeService.CreateVolume": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/volumes",
+    "symbol": "Volumes.Create"
+  },
+  "teleonomy.compute.v1.VolumeService.GetVolume": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/volumes/{volume}",
+    "symbol": "Volumes.Get"
+  },
+  "teleonomy.compute.v1.VolumeService.DeleteVolume": {
+    "method": "DELETE",
+    "path": "/v1/projects/{project}/volumes/{volume}",
+    "symbol": "Volumes.Delete"
+  },
+  "teleonomy.compute.v1.VolumeService.UpdateVolume": {
+    "method": "PATCH",
+    "path": "/v1/projects/{project}/volumes/{volume}",
+    "symbol": "Volumes.Update"
+  },
+  "teleonomy.compute.v1.VolumeService.ListFiles": {
+    "method": "GET",
+    "path": "/v1/projects/{project}/volumes/{volume}/files",
+    "symbol": "Volumes.ListFiles"
+  },
+  "teleonomy.compute.v1.VolumeService.AddFolder": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/volumes/{volume}:addFolder",
+    "symbol": "Volumes.AddFolder"
+  },
+  "teleonomy.compute.v1.VolumeService.GenerateFileUri": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/volumes/{volume}:generateFileUri",
+    "symbol": "Volumes.GenerateFileURI"
+  },
+  "teleonomy.compute.v1.VolumeService.RemoveFile": {
+    "method": "POST",
+    "path": "/v1/projects/{project}/volumes/{volume}:removeFile",
+    "symbol": "Volumes.RemoveFile"
+  },
+  "teleonomy.directory.v1.ProjectService.PreviewProjectDeletion": {
+    "method": "GET",
+    "path": "/v1/projects/{project}:previewDelete",
+    "symbol": "Projects.PreviewProjectDeletion"
+  },
+  "teleonomy.compute.v1.UsageService.QueryProjectUsage": {
+    "method": "GET",
+    "path": "/v1/projects/{project}:queryUsage",
+    "symbol": "Usage.QueryProjectUsage"
+  },
+  "teleonomy.credentials.v1.ProviderService.ListProviders": {
+    "method": "GET",
+    "path": "/v1/providers",
+    "symbol": "Providers.List"
+  }
+}
