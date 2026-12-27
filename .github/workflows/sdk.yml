@@ -1,0 +1,71 @@
+name: SDK
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # The two releases that Go supports. go.mod names the older one.
+        go: ['1.26.x', '1.27.x']
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: internal/tools/go.sum
+      - run: sha256sum openapi.yaml | diff - openapi.yaml.sha256
+      - name: Verify generation
+        run: |
+          set -euo pipefail
+          go generate .
+          git add --intent-to-add .
+          git diff --exit-code
+      - name: Verify formatting and module files
+        run: |
+          set -euo pipefail
+          test -z "$(gofmt -l .)"
+          go mod tidy -diff
+          go -C internal/tools mod tidy -diff
+      - run: go vet ./... && go test -race ./...
+      - run: go -C internal/tools vet ./... && go -C internal/tools test ./...
+      - name: Resolve the committed module from a fresh consumer
+        env:
+          VERSION: v0.0.0-ci
+        run: |
+          set -euo pipefail
+          go -C internal/tools run ./moduleproxy "$GITHUB_WORKSPACE" "$VERSION" "$RUNNER_TEMP/proxy"
+          mkdir "$RUNNER_TEMP/consumer"
+          cp testdata/consumer/main.go "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          export GOPROXY="file://$RUNNER_TEMP/proxy" GOSUMDB=off GOWORK=off
+          go mod init example.test/consumer
+          go get "github.com/teleonomy/go@$VERSION"
+          go run .
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.13.2
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.13.2
+          working-directory: internal/tools
+          args: --config=../../.golangci.yml

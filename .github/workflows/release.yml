@@ -1,0 +1,71 @@
+name: Release SDK
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version to release, such as v0.1.0
+        required: true
+        type: string
+      publish:
+        description: Create the tag and the GitHub release
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: go-release
+jobs:
+  build:
+    if: github.repository == 'teleonomy/go' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/sdk.yml
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify that the version can be released from this commit
+        run: |
+          set -euo pipefail
+          # A major version above 1 needs a /vN suffix in the module path.
+          [[ "$VERSION" =~ ^v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          grep -qx 'module github.com/teleonomy/go' go.mod
+          [[ "$(gh api repos/teleonomy/go --jq .visibility)" == public ]]
+          [[ "$(gh api repos/teleonomy/go/commits/main --jq .sha)" == "$GITHUB_SHA" ]]
+          [[ "$(gh api "repos/teleonomy/go/git/matching-refs/tags/$VERSION" --jq "map(select(.ref == \"refs/tags/$VERSION\")) | length")" == 0 ]]
+          digest=$(cut -d ' ' -f 1 openapi.yaml.sha256)
+          printf 'OpenAPI SHA-256: `%s`\n' "$digest" | tee "$RUNNER_TEMP/notes.md"
+          echo "$VERSION can be released from $GITHUB_SHA."
+      - name: Create the tag and the release only on explicit request
+        if: inputs.publish
+        run: |
+          set -euo pipefail
+          gh release create "$VERSION" --repo teleonomy/go --target "$GITHUB_SHA" --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
+      - uses: actions/setup-go@v6
+        if: inputs.publish
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Resolve the release from the public module proxy
+        if: inputs.publish
+        env:
+          GOPROXY: https://proxy.golang.org
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/consumer"
+          cp testdata/consumer/main.go "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          go mod init example.test/consumer
+          for attempt in 1 2 3 4 5; do
+            if go get "github.com/teleonomy/go@$VERSION"; then break; fi
+            [[ "$attempt" != 5 ]]
+            sleep 30
+          done
+          go run .
