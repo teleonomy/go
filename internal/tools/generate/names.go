@@ -11,7 +11,7 @@ import (
 var services = map[string]string{
 	"Functions": "Functions", "Skill": "Skills", "AgentConfig": "AgentConfig",
 	"Auth": "Auth", "Billing": "Billing", "Credential": "Credentials", "EnvironmentVariable": "EnvironmentVariables",
-	"Identity": "Identities", "ManagedIdentity": "Identities", "Machine": "Machines", "NetworkPolicy": "NetworkPolicy",
+	"Identity": "Identities", "ProjectIdentity": "Identities", "Machine": "Machines", "NetworkPolicy": "NetworkPolicy",
 	"Organization": "Organizations", "Project": "Projects", "Provider": "Providers", "Session": "Sessions",
 	"SshKey": "SSHKeys", "Token": "Tokens", "Usage": "Usage", "Volume": "Volumes",
 }
@@ -20,7 +20,7 @@ var services = map[string]string{
 var methodNames = map[string]string{
 	"CreateFunction": "Create", "GetFunction": "Get", "UpdateFunction": "Update", "DeleteFunction": "Delete",
 	"CallFunction": "Call", "InvokeFunction": "Invoke",
-	"GetIdentity": "Get", "CreateManagedIdentity": "CreateManaged", "DeleteManagedIdentity": "DeleteManaged",
+	"GetIdentity": "Get", "DeleteIdentity": "Delete",
 }
 
 // typeNames renames schemas whose short name is taken by another package.

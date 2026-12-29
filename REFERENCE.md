@@ -1,6 +1,6 @@
 # Teleonomy Go reference
 
-OpenAPI SHA-256: `cd2f4eb6131eb2244fdc4e920ca9c92088a954e2e7ddf1761c177622f8679e58`
+OpenAPI SHA-256: `7267f8695720f4ad0004aa487c6c8f0a9f9cf6706ef623bf53c491b8c451a4d0`
 
 Call each method on a `*teleonomy.Client`. Pass the context, path IDs in order, then the body when shown, then the query options. Options shown with `*` can be nil. Every method returns an error last. It is `*teleonomy.Error`, cancellation, or an argument error raised before any request.
 
@@ -40,6 +40,9 @@ Call each method on a `*teleonomy.Client`. Pass the context, path IDs in order, 
 | `Credentials.Create(ctx, project, body Credential)` | `POST /v1/projects/{project}/credentials` | `*Credential` | `teleonomy.credentials.v1.CredentialService.CreateCredential` |
 | `Credentials.Get(ctx, project, credential)` | `GET /v1/projects/{project}/credentials/{credential}` | `*Credential` | `teleonomy.credentials.v1.CredentialService.GetCredential` |
 | `Credentials.Update(ctx, project, credential, body Credential, opts *UpdateCredentialOptions)` | `PATCH /v1/projects/{project}/credentials/{credential}` | `*Credential` | `teleonomy.credentials.v1.CredentialService.UpdateCredential` |
+| `Credentials.ListEvents(ctx, project, credential, opts *ListEventsOptions)` | `GET /v1/projects/{project}/credentials/{credential}/events` | `*ListEventsResponse` | `teleonomy.credentials.v1.CredentialService.ListEvents` |
+| `Credentials.ListEventsItems(ctx, project, credential, opts *ListEventsOptions)` | Paginated helper | `iter.Seq2[Event, error]` | |
+| `Credentials.ListEventsAll(ctx, project, credential, opts *ListEventsOptions)` | Paginated helper | `[]Event` | |
 | `Credentials.GetOAuthClient(ctx, project, credential)` | `GET /v1/projects/{project}/credentials/{credential}/oauthClient` | `*OAuthClient` | `teleonomy.credentials.v1.CredentialService.GetOauthClient` |
 | `Credentials.UpdateOAuthClient(ctx, project, credential, body OAuthClient, opts *UpdateOAuthClientOptions)` | `PATCH /v1/projects/{project}/credentials/{credential}/oauthClient` | `*OAuthClient` | `teleonomy.credentials.v1.CredentialService.UpdateOauthClient` |
 | `Credentials.GetOAuthFlow(ctx, project, credential, oauthFlow)` | `GET /v1/projects/{project}/credentials/{credential}/oauthFlows/{oauthFlow}` | `*OAuthFlow` | `teleonomy.credentials.v1.CredentialService.GetOauthFlow` |
@@ -73,34 +76,15 @@ Call each method on a `*teleonomy.Client`. Pass the context, path IDs in order, 
 | `Functions.WaitRun(ctx, project, function, run, body WaitRunRequest)` | `POST /v1/projects/{project}/functions/{function}/runs/{run}:wait` | `*Run` | `teleonomy.functions.v1.FunctionsService.WaitRun` (alpha) |
 | `Functions.Call(ctx, project, function, body CallFunctionRequest)` | `POST /v1/projects/{project}/functions/{function}:call` | `*Run` | `teleonomy.functions.v1.FunctionsService.CallFunction` (alpha) |
 | `Functions.Invoke(ctx, project, function, body InvokeFunctionRequest)` | `POST /v1/projects/{project}/functions/{function}:invoke` | `*Run` | `teleonomy.functions.v1.FunctionsService.InvokeFunction` (alpha) |
-| `Identities.List(ctx, project, opts *ListIdentitiesOptions)` | `GET /v1/projects/{project}/identities` | `*ListIdentitiesResponse` | `teleonomy.directory.v1.ManagedIdentityService.ListIdentities` |
+| `Identities.List(ctx, project, opts *ListIdentitiesOptions)` | `GET /v1/projects/{project}/identities` | `*ListIdentitiesResponse` | `teleonomy.directory.v1.ProjectIdentityService.ListIdentities` |
 | `Identities.ListItems(ctx, project, opts *ListIdentitiesOptions)` | Paginated helper | `iter.Seq2[Identity, error]` | |
 | `Identities.ListAll(ctx, project, opts *ListIdentitiesOptions)` | Paginated helper | `[]Identity` | |
 | `Identities.Create(ctx, project, body AccessIdentity)` | `POST /v1/projects/{project}/identities` | `*AccessIdentity` | `teleonomy.identities.v1.IdentityService.CreateIdentity` |
-| `Identities.Get(ctx, project, identity)` | `GET /v1/projects/{project}/identities/{identity}` | `*Identity` | `teleonomy.directory.v1.ManagedIdentityService.GetIdentity` |
-| `Identities.DeleteManaged(ctx, project, identity)` | `DELETE /v1/projects/{project}/identities/{identity}` | none | `teleonomy.directory.v1.ManagedIdentityService.DeleteManagedIdentity` |
+| `Identities.Get(ctx, project, identity)` | `GET /v1/projects/{project}/identities/{identity}` | `*Identity` | `teleonomy.directory.v1.ProjectIdentityService.GetIdentity` |
+| `Identities.Delete(ctx, project, identity)` | `DELETE /v1/projects/{project}/identities/{identity}` | none | `teleonomy.directory.v1.ProjectIdentityService.DeleteIdentity` |
 | `Identities.GetAccess(ctx, project, identity)` | `GET /v1/projects/{project}/identities/{identity}/access` | `*Access` | `teleonomy.identities.v1.IdentityService.GetAccess` |
 | `Identities.UpdateAccess(ctx, project, identity, body Access, opts *UpdateAccessOptions)` | `PATCH /v1/projects/{project}/identities/{identity}/access` | `*Access` | `teleonomy.identities.v1.IdentityService.UpdateAccess` |
-| `AgentConfig.Get(ctx, project, identity)` | `GET /v1/projects/{project}/identities/{identity}/agentConfig` | `*AgentConfig` | `teleonomy.agents.v1.AgentConfigService.GetAgentConfig` (alpha) |
-| `AgentConfig.Update(ctx, project, identity, body AgentConfig, opts *UpdateAgentConfigOptions)` | `PATCH /v1/projects/{project}/identities/{identity}/agentConfig` | `*AgentConfig` | `teleonomy.agents.v1.AgentConfigService.UpdateAgentConfig` (alpha) |
-| `Sessions.List(ctx, project, identity, opts *ListSessionsOptions)` | `GET /v1/projects/{project}/identities/{identity}/sessions` | `*ListSessionsResponse` | `teleonomy.sessions.v1.SessionService.ListSessions` |
-| `Sessions.ListItems(ctx, project, identity, opts *ListSessionsOptions)` | Paginated helper | `iter.Seq2[Session, error]` | |
-| `Sessions.ListAll(ctx, project, identity, opts *ListSessionsOptions)` | Paginated helper | `[]Session` | |
-| `Sessions.Get(ctx, project, identity, session)` | `GET /v1/projects/{project}/identities/{identity}/sessions/{session}` | `*Session` | `teleonomy.sessions.v1.SessionService.GetSession` |
-| `Sessions.Update(ctx, project, identity, session, body Session, opts *UpdateSessionOptions)` | `PATCH /v1/projects/{project}/identities/{identity}/sessions/{session}` | `*Session` | `teleonomy.sessions.v1.SessionService.UpdateSession` |
-| `Sessions.ListRecords(ctx, project, identity, session, opts *ListRecordsOptions)` | `GET /v1/projects/{project}/identities/{identity}/sessions/{session}/records` | `*ListRecordsResponse` | `teleonomy.sessions.v1.SessionService.ListRecords` |
-| `Sessions.ListRecordsItems(ctx, project, identity, session, opts *ListRecordsOptions)` | Paginated helper | `iter.Seq2[Record, error]` | |
-| `Sessions.ListRecordsAll(ctx, project, identity, session, opts *ListRecordsOptions)` | Paginated helper | `[]Record` | |
-| `Sessions.GetRecord(ctx, project, identity, session, record)` | `GET /v1/projects/{project}/identities/{identity}/sessions/{session}/records/{record}` | `*Record` | `teleonomy.sessions.v1.SessionService.GetRecord` |
-| `Sessions.ListTurns(ctx, project, identity, session, opts *ListTurnsOptions)` | `GET /v1/projects/{project}/identities/{identity}/sessions/{session}/turns` | `*ListTurnsResponse` | `teleonomy.sessions.v1.SessionService.ListTurns` |
-| `Sessions.ListTurnsItems(ctx, project, identity, session, opts *ListTurnsOptions)` | Paginated helper | `iter.Seq2[Turn, error]` | |
-| `Sessions.ListTurnsAll(ctx, project, identity, session, opts *ListTurnsOptions)` | Paginated helper | `[]Turn` | |
-| `Sessions.GetTurn(ctx, project, identity, session, turn)` | `GET /v1/projects/{project}/identities/{identity}/sessions/{session}/turns/{turn}` | `*Turn` | `teleonomy.sessions.v1.SessionService.GetTurn` |
-| `Sessions.CancelTurn(ctx, project, identity, session, body CancelTurnRequest)` | `POST /v1/projects/{project}/identities/{identity}/sessions/{session}:cancelTurn` | `*CancelTurnResponse` | `teleonomy.sessions.v1.SessionService.CancelTurn` |
-| `Sessions.TakeSession(ctx, project, identity, session)` | `POST /v1/projects/{project}/identities/{identity}/sessions/{session}:take` | `*Session` | `teleonomy.sessions.v1.SessionService.TakeSession` |
-| `Sessions.SendMessage(ctx, project, identity, body SendMessageRequest)` | `POST /v1/projects/{project}/identities/{identity}/sessions:sendMessage` | `*SendMessageResponse` | `teleonomy.sessions.v1.SessionService.SendMessage` |
 | `Identities.DisableIdentity(ctx, project, identity)` | `POST /v1/projects/{project}/identities/{identity}:disable` | `*AccessIdentity` | `teleonomy.identities.v1.IdentityService.DisableIdentity` |
-| `Identities.CreateManaged(ctx, project)` | `POST /v1/projects/{project}/identities:createManaged` | `*Identity` | `teleonomy.directory.v1.ManagedIdentityService.CreateManagedIdentity` |
 | `Machines.List(ctx, project, opts *ListMachinesOptions)` | `GET /v1/projects/{project}/machines` | `*ListMachinesResponse` | `teleonomy.compute.v1.MachineService.ListMachines` |
 | `Machines.ListItems(ctx, project, opts *ListMachinesOptions)` | Paginated helper | `iter.Seq2[Machine, error]` | |
 | `Machines.ListAll(ctx, project, opts *ListMachinesOptions)` | Paginated helper | `[]Machine` | |
@@ -108,15 +92,32 @@ Call each method on a `*teleonomy.Client`. Pass the context, path IDs in order, 
 | `Machines.Get(ctx, project, machine)` | `GET /v1/projects/{project}/machines/{machine}` | `*Machine` | `teleonomy.compute.v1.MachineService.GetMachine` |
 | `Machines.Delete(ctx, project, machine)` | `DELETE /v1/projects/{project}/machines/{machine}` | `*Machine` | `teleonomy.compute.v1.MachineService.DeleteMachine` |
 | `Machines.Update(ctx, project, machine, body Machine, opts *UpdateMachineOptions)` | `PATCH /v1/projects/{project}/machines/{machine}` | `*Machine` | `teleonomy.compute.v1.MachineService.UpdateMachine` |
+| `AgentConfig.Get(ctx, project, machine)` | `GET /v1/projects/{project}/machines/{machine}/agentConfig` | `*AgentConfig` | `teleonomy.agents.v1.AgentConfigService.GetAgentConfig` (alpha) |
+| `AgentConfig.Update(ctx, project, machine, body AgentConfig, opts *UpdateAgentConfigOptions)` | `PATCH /v1/projects/{project}/machines/{machine}/agentConfig` | `*AgentConfig` | `teleonomy.agents.v1.AgentConfigService.UpdateAgentConfig` (alpha) |
 | `Machines.ListMachineFiles(ctx, project, machine, opts *ListMachineFilesOptions)` | `GET /v1/projects/{project}/machines/{machine}/files` | `*ListMachineFilesResponse` | `teleonomy.compute.v1.MachineService.ListMachineFiles` |
 | `Machines.ListMachineFilesItems(ctx, project, machine, opts *ListMachineFilesOptions)` | Paginated helper | `iter.Seq2[MachineFile, error]` | |
 | `Machines.ListMachineFilesAll(ctx, project, machine, opts *ListMachineFilesOptions)` | Paginated helper | `[]MachineFile` | |
 | `Machines.ListProcesses(ctx, project, machine)` | `GET /v1/projects/{project}/machines/{machine}/processes` | `*ListProcessesResponse` | `teleonomy.compute.v1.MachineService.ListProcesses` |
+| `Sessions.List(ctx, project, machine, opts *ListSessionsOptions)` | `GET /v1/projects/{project}/machines/{machine}/sessions` | `*ListSessionsResponse` | `teleonomy.sessions.v1.SessionService.ListSessions` |
+| `Sessions.ListItems(ctx, project, machine, opts *ListSessionsOptions)` | Paginated helper | `iter.Seq2[Session, error]` | |
+| `Sessions.ListAll(ctx, project, machine, opts *ListSessionsOptions)` | Paginated helper | `[]Session` | |
+| `Sessions.Get(ctx, project, machine, session)` | `GET /v1/projects/{project}/machines/{machine}/sessions/{session}` | `*Session` | `teleonomy.sessions.v1.SessionService.GetSession` |
+| `Sessions.Update(ctx, project, machine, session, body Session, opts *UpdateSessionOptions)` | `PATCH /v1/projects/{project}/machines/{machine}/sessions/{session}` | `*Session` | `teleonomy.sessions.v1.SessionService.UpdateSession` |
+| `Sessions.ListRecords(ctx, project, machine, session, opts *ListRecordsOptions)` | `GET /v1/projects/{project}/machines/{machine}/sessions/{session}/records` | `*ListRecordsResponse` | `teleonomy.sessions.v1.SessionService.ListRecords` |
+| `Sessions.ListRecordsItems(ctx, project, machine, session, opts *ListRecordsOptions)` | Paginated helper | `iter.Seq2[Record, error]` | |
+| `Sessions.ListRecordsAll(ctx, project, machine, session, opts *ListRecordsOptions)` | Paginated helper | `[]Record` | |
+| `Sessions.GetRecord(ctx, project, machine, session, record)` | `GET /v1/projects/{project}/machines/{machine}/sessions/{session}/records/{record}` | `*Record` | `teleonomy.sessions.v1.SessionService.GetRecord` |
+| `Sessions.ListTurns(ctx, project, machine, session, opts *ListTurnsOptions)` | `GET /v1/projects/{project}/machines/{machine}/sessions/{session}/turns` | `*ListTurnsResponse` | `teleonomy.sessions.v1.SessionService.ListTurns` |
+| `Sessions.ListTurnsItems(ctx, project, machine, session, opts *ListTurnsOptions)` | Paginated helper | `iter.Seq2[Turn, error]` | |
+| `Sessions.ListTurnsAll(ctx, project, machine, session, opts *ListTurnsOptions)` | Paginated helper | `[]Turn` | |
+| `Sessions.GetTurn(ctx, project, machine, session, turn)` | `GET /v1/projects/{project}/machines/{machine}/sessions/{session}/turns/{turn}` | `*Turn` | `teleonomy.sessions.v1.SessionService.GetTurn` |
+| `Sessions.CancelTurn(ctx, project, machine, session, body CancelTurnRequest)` | `POST /v1/projects/{project}/machines/{machine}/sessions/{session}:cancelTurn` | `*CancelTurnResponse` | `teleonomy.sessions.v1.SessionService.CancelTurn` |
+| `Sessions.TakeSession(ctx, project, machine, session)` | `POST /v1/projects/{project}/machines/{machine}/sessions/{session}:take` | `*Session` | `teleonomy.sessions.v1.SessionService.TakeSession` |
+| `Sessions.SendMessage(ctx, project, machine, body SendMessageRequest)` | `POST /v1/projects/{project}/machines/{machine}/sessions:sendMessage` | `*SendMessageResponse` | `teleonomy.sessions.v1.SessionService.SendMessage` |
 | `Machines.AddMachineFolder(ctx, project, machine, body AddMachineFolderRequest)` | `POST /v1/projects/{project}/machines/{machine}:addFolder` | `*AddMachineFolderResponse` | `teleonomy.compute.v1.MachineService.AddMachineFolder` |
 | `Machines.AttachVolume(ctx, project, machine, body AttachVolumeRequest)` | `POST /v1/projects/{project}/machines/{machine}:attachVolume` | `*Machine` | `teleonomy.compute.v1.MachineService.AttachVolume` |
 | `Machines.DetachVolume(ctx, project, machine, body DetachVolumeRequest)` | `POST /v1/projects/{project}/machines/{machine}:detachVolume` | `*Machine` | `teleonomy.compute.v1.MachineService.DetachVolume` |
 | `Machines.DownloadMachineFile(ctx, project, machine, opts DownloadMachineFileOptions)` | `GET /v1/projects/{project}/machines/{machine}:downloadFile` | `*DownloadMachineFileResponse` | `teleonomy.compute.v1.MachineService.DownloadMachineFile` |
-| `Machines.EnableMachineAgent(ctx, project, machine)` | `POST /v1/projects/{project}/machines/{machine}:enableAgent` | `*Machine` | `teleonomy.compute.v1.MachineService.EnableMachineAgent` |
 | `Machines.Expunge(ctx, project, machine)` | `POST /v1/projects/{project}/machines/{machine}:expunge` | none | `teleonomy.compute.v1.MachineService.ExpungeMachine` |
 | `Machines.GenerateTunnelTicket(ctx, project, machine, body GenerateTunnelTicketRequest)` | `POST /v1/projects/{project}/machines/{machine}:generateTunnelTicket` | `*GenerateTunnelTicketResponse` | `teleonomy.compute.v1.MachineService.GenerateTunnelTicket` |
 | `Machines.QueryMachineUsage(ctx, project, machine, opts *QueryMachineUsageOptions)` | `GET /v1/projects/{project}/machines/{machine}:queryUsage` | `*QueryMachineUsageResponse` | `teleonomy.compute.v1.MachineService.QueryMachineUsage` |

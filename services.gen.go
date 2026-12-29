@@ -24,9 +24,9 @@ type Client struct {
 	EnvironmentVariables *EnvironmentVariablesService
 	Functions            *FunctionsService
 	Identities           *IdentitiesService
+	Machines             *MachinesService
 	AgentConfig          *AgentConfigService
 	Sessions             *SessionsService
-	Machines             *MachinesService
 	NetworkPolicy        *NetworkPolicyService
 	Skills               *SkillsService
 	SSHKeys              *SSHKeysService
@@ -46,9 +46,9 @@ func newClient(t *transport) *Client {
 		EnvironmentVariables: &EnvironmentVariablesService{transport: t},
 		Functions:            &FunctionsService{transport: t},
 		Identities:           &IdentitiesService{transport: t},
+		Machines:             &MachinesService{transport: t},
 		AgentConfig:          &AgentConfigService{transport: t},
 		Sessions:             &SessionsService{transport: t},
-		Machines:             &MachinesService{transport: t},
 		NetworkPolicy:        &NetworkPolicyService{transport: t},
 		Skills:               &SkillsService{transport: t},
 		SSHKeys:              &SSHKeysService{transport: t},
@@ -153,6 +153,45 @@ func (s *CredentialsService) Update(ctx context.Context, project, credential str
 		body:   body,
 		query:  opts.query(),
 	})
+}
+
+// ListEvents sends GET /v1/projects/{project}/credentials/{credential}/events.
+//
+// List events.
+//
+// ListEvents returns the changes in the health of a credential's OAuth
+// versions in the last 7 days, the latest first, at most the latest 1000.
+func (s *CredentialsService) ListEvents(ctx context.Context, project, credential string, opts *ListEventsOptions) (*ListEventsResponse, error) {
+	return call[ListEventsResponse](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/credentials/{credential}/events",
+		ids:    []string{project, credential},
+		query:  opts.query(),
+	})
+}
+
+// ListEventsItems iterates over the events of every page. It loads a page when the
+// loop needs it and stops after the first error. PageToken must be nil.
+func (s *CredentialsService) ListEventsItems(ctx context.Context, project, credential string, opts *ListEventsOptions) iter.Seq2[Event, error] {
+	var page ListEventsOptions
+	if opts != nil {
+		page = *opts
+	}
+	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Event, *string, error) {
+		next := page
+		next.PageToken = pageToken
+		result, err := s.ListEvents(ctx, project, credential, &next)
+		if err != nil {
+			return nil, nil, err
+		}
+		return result.Events, result.NextPageToken, nil
+	})
+}
+
+// ListEventsAll returns the events of every page in memory, or the first error.
+// PageToken must be nil.
+func (s *CredentialsService) ListEventsAll(ctx context.Context, project, credential string, opts *ListEventsOptions) ([]Event, error) {
+	return collect(s.ListEventsItems(ctx, project, credential, opts))
 }
 
 // GetOAuthClient sends GET /v1/projects/{project}/credentials/{credential}/oauthClient.
@@ -1072,7 +1111,7 @@ type IdentitiesService struct{ transport *transport }
 //
 // List identities.
 //
-// List the project's identities: the agents' (`managed`) and the others.
+// List the project's identities.
 func (s *IdentitiesService) List(ctx context.Context, project string, opts *ListIdentitiesOptions) (*ListIdentitiesResponse, error) {
 	return call[ListIdentitiesResponse](ctx, s.transport, request{
 		method: http.MethodGet,
@@ -1110,9 +1149,11 @@ func (s *IdentitiesService) ListAll(ctx context.Context, project string, opts *L
 //
 // Create an identity.
 //
-// CreateIdentity makes an identity in the project that is not an agent's:
-// it owns no machine or sessions. Use ManagedIdentityService's
-// CreateManagedIdentity for an agent.
+// CreateIdentity makes an identity in the project. It may use nothing
+// until its access says so: to let it call this API, allow it the
+// project's credential of the provider `teleonomy`. A machine runs as it
+// when CreateMachine names it in `identity`; a machine created without
+// one gets a new identity of its own.
 func (s *IdentitiesService) Create(ctx context.Context, project string, body AccessIdentity) (*AccessIdentity, error) {
 	return call[AccessIdentity](ctx, s.transport, request{
 		method: http.MethodPost,
@@ -1126,7 +1167,7 @@ func (s *IdentitiesService) Create(ctx context.Context, project string, body Acc
 //
 // Get an identity.
 //
-// Read an identity of the project, an agent's or another.
+// Read an identity of the project.
 func (s *IdentitiesService) Get(ctx context.Context, project, identity string) (*Identity, error) {
 	return call[Identity](ctx, s.transport, request{
 		method: http.MethodGet,
@@ -1135,12 +1176,17 @@ func (s *IdentitiesService) Get(ctx context.Context, project, identity string) (
 	})
 }
 
-// DeleteManaged sends DELETE /v1/projects/{project}/identities/{identity}.
+// Delete sends DELETE /v1/projects/{project}/identities/{identity}.
 //
-// Delete an agent's identity.
+// Delete an identity.
 //
-// Disable an agent's identity and delete its machine, volume and sessions.
-func (s *IdentitiesService) DeleteManaged(ctx context.Context, project, identity string) error {
+// Disable the identity, as `:disable` does, and delete its sessions, its
+// Agent Config and its channels. An identity that a machine uses, deleted
+// or not, is FAILED_PRECONDITION: expunge that machine first. No volume
+// is deleted. The
+// identity is still listed afterwards, with its `disable_time`; deleting
+// it again is NOT_FOUND.
+func (s *IdentitiesService) Delete(ctx context.Context, project, identity string) error {
 	return callEmpty(ctx, s.transport, request{
 		method: http.MethodDelete,
 		path:   "/v1/projects/{project}/identities/{identity}",
@@ -1194,275 +1240,6 @@ func (s *IdentitiesService) DisableIdentity(ctx context.Context, project, identi
 	})
 }
 
-// CreateManaged sends POST /v1/projects/{project}/identities:createManaged.
-//
-// Create an agent's identity.
-//
-// Create an identity for an agent in the project: it can own a machine, a
-// volume and sessions.
-func (s *IdentitiesService) CreateManaged(ctx context.Context, project string) (*Identity, error) {
-	return call[Identity](ctx, s.transport, request{
-		method: http.MethodPost,
-		path:   "/v1/projects/{project}/identities:createManaged",
-		ids:    []string{project},
-	})
-}
-
-// AgentConfigService holds the operations of [Client].AgentConfig.
-type AgentConfigService struct{ transport *transport }
-
-// Get sends GET /v1/projects/{project}/identities/{identity}/agentConfig.
-//
-// Alpha: requires a deployment that enables it. Get an agent's config.
-//
-// GetAgentConfig answers the identity's config, empty when none was set.
-func (s *AgentConfigService) Get(ctx context.Context, project, identity string) (*AgentConfig, error) {
-	return call[AgentConfig](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/agentConfig",
-		ids:    []string{project, identity},
-	})
-}
-
-// Update sends PATCH /v1/projects/{project}/identities/{identity}/agentConfig.
-//
-// Alpha: requires a deployment that enables it. Update an agent's config.
-//
-// UpdateAgentConfig changes the fields in `update_mask`, or without one
-// every field. Every skill it names must be a skill of the project, and a
-// pinned revision one of that skill's.
-func (s *AgentConfigService) Update(ctx context.Context, project, identity string, body AgentConfig, opts *UpdateAgentConfigOptions) (*AgentConfig, error) {
-	return call[AgentConfig](ctx, s.transport, request{
-		method: http.MethodPatch,
-		path:   "/v1/projects/{project}/identities/{identity}/agentConfig",
-		ids:    []string{project, identity},
-		body:   body,
-		query:  opts.query(),
-	})
-}
-
-// SessionsService holds the operations of [Client].Sessions.
-type SessionsService struct{ transport *transport }
-
-// List sends GET /v1/projects/{project}/identities/{identity}/sessions.
-//
-// List sessions.
-//
-// ListSessions lists the managed identity's sessions.
-func (s *SessionsService) List(ctx context.Context, project, identity string, opts *ListSessionsOptions) (*ListSessionsResponse, error) {
-	return call[ListSessionsResponse](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions",
-		ids:    []string{project, identity},
-		query:  opts.query(),
-	})
-}
-
-// ListItems iterates over the sessions of every page. It loads a page when the
-// loop needs it and stops after the first error. PageToken must be nil.
-func (s *SessionsService) ListItems(ctx context.Context, project, identity string, opts *ListSessionsOptions) iter.Seq2[Session, error] {
-	var page ListSessionsOptions
-	if opts != nil {
-		page = *opts
-	}
-	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Session, *string, error) {
-		next := page
-		next.PageToken = pageToken
-		result, err := s.List(ctx, project, identity, &next)
-		if err != nil {
-			return nil, nil, err
-		}
-		return result.Sessions, result.NextPageToken, nil
-	})
-}
-
-// ListAll returns the sessions of every page in memory, or the first error.
-// PageToken must be nil.
-func (s *SessionsService) ListAll(ctx context.Context, project, identity string, opts *ListSessionsOptions) ([]Session, error) {
-	return collect(s.ListItems(ctx, project, identity, opts))
-}
-
-// Get sends GET /v1/projects/{project}/identities/{identity}/sessions/{session}.
-//
-// Get a session.
-//
-// GetSession reads one session: its harness, whether it is running, and who
-// holds it.
-func (s *SessionsService) Get(ctx context.Context, project, identity, session string) (*Session, error) {
-	return call[Session](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}",
-		ids:    []string{project, identity, session},
-	})
-}
-
-// Update sends PATCH /v1/projects/{project}/identities/{identity}/sessions/{session}.
-//
-// Update a session.
-//
-// UpdateSession changes `title`, and `whenHeld`: what an input does while a
-// person holds the session, `wait` or, for codex only, `inject`.
-func (s *SessionsService) Update(ctx context.Context, project, identity, session string, body Session, opts *UpdateSessionOptions) (*Session, error) {
-	return call[Session](ctx, s.transport, request{
-		method: http.MethodPatch,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}",
-		ids:    []string{project, identity, session},
-		body:   body,
-		query:  opts.query(),
-	})
-}
-
-// ListRecords sends GET /v1/projects/{project}/identities/{identity}/sessions/{session}/records.
-//
-// List a session's records.
-//
-// ListRecords lists the messages of the session's conversation that the
-// machine could read, those of a person at the machine's console included.
-func (s *SessionsService) ListRecords(ctx context.Context, project, identity, session string, opts *ListRecordsOptions) (*ListRecordsResponse, error) {
-	return call[ListRecordsResponse](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}/records",
-		ids:    []string{project, identity, session},
-		query:  opts.query(),
-	})
-}
-
-// ListRecordsItems iterates over the records of every page. It loads a page when the
-// loop needs it and stops after the first error. PageToken must be nil.
-func (s *SessionsService) ListRecordsItems(ctx context.Context, project, identity, session string, opts *ListRecordsOptions) iter.Seq2[Record, error] {
-	var page ListRecordsOptions
-	if opts != nil {
-		page = *opts
-	}
-	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Record, *string, error) {
-		next := page
-		next.PageToken = pageToken
-		result, err := s.ListRecords(ctx, project, identity, session, &next)
-		if err != nil {
-			return nil, nil, err
-		}
-		return result.Records, result.NextPageToken, nil
-	})
-}
-
-// ListRecordsAll returns the records of every page in memory, or the first error.
-// PageToken must be nil.
-func (s *SessionsService) ListRecordsAll(ctx context.Context, project, identity, session string, opts *ListRecordsOptions) ([]Record, error) {
-	return collect(s.ListRecordsItems(ctx, project, identity, session, opts))
-}
-
-// GetRecord sends GET /v1/projects/{project}/identities/{identity}/sessions/{session}/records/{record}.
-//
-// Get a record.
-//
-// GetRecord reads one message of the session's conversation.
-func (s *SessionsService) GetRecord(ctx context.Context, project, identity, session, record string) (*Record, error) {
-	return call[Record](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}/records/{record}",
-		ids:    []string{project, identity, session, record},
-	})
-}
-
-// ListTurns sends GET /v1/projects/{project}/identities/{identity}/sessions/{session}/turns.
-//
-// List a session's turns.
-//
-// ListTurns lists the session's turns: the inputs sent to it and what each
-// did.
-func (s *SessionsService) ListTurns(ctx context.Context, project, identity, session string, opts *ListTurnsOptions) (*ListTurnsResponse, error) {
-	return call[ListTurnsResponse](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}/turns",
-		ids:    []string{project, identity, session},
-		query:  opts.query(),
-	})
-}
-
-// ListTurnsItems iterates over the turns of every page. It loads a page when the
-// loop needs it and stops after the first error. PageToken must be nil.
-func (s *SessionsService) ListTurnsItems(ctx context.Context, project, identity, session string, opts *ListTurnsOptions) iter.Seq2[Turn, error] {
-	var page ListTurnsOptions
-	if opts != nil {
-		page = *opts
-	}
-	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Turn, *string, error) {
-		next := page
-		next.PageToken = pageToken
-		result, err := s.ListTurns(ctx, project, identity, session, &next)
-		if err != nil {
-			return nil, nil, err
-		}
-		return result.Turns, result.NextPageToken, nil
-	})
-}
-
-// ListTurnsAll returns the turns of every page in memory, or the first error.
-// PageToken must be nil.
-func (s *SessionsService) ListTurnsAll(ctx context.Context, project, identity, session string, opts *ListTurnsOptions) ([]Turn, error) {
-	return collect(s.ListTurnsItems(ctx, project, identity, session, opts))
-}
-
-// GetTurn sends GET /v1/projects/{project}/identities/{identity}/sessions/{session}/turns/{turn}.
-//
-// Get a turn.
-//
-// GetTurn reads one turn: its input, its state and its output.
-func (s *SessionsService) GetTurn(ctx context.Context, project, identity, session, turn string) (*Turn, error) {
-	return call[Turn](ctx, s.transport, request{
-		method: http.MethodGet,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}/turns/{turn}",
-		ids:    []string{project, identity, session, turn},
-	})
-}
-
-// CancelTurn sends POST /v1/projects/{project}/identities/{identity}/sessions/{session}:cancelTurn.
-//
-// Cancel a turn.
-//
-// CancelTurn cancels a turn that has not started, or asks the machine to stop
-// one that is running. What the turn already did stays done.
-func (s *SessionsService) CancelTurn(ctx context.Context, project, identity, session string, body CancelTurnRequest) (*CancelTurnResponse, error) {
-	return call[CancelTurnResponse](ctx, s.transport, request{
-		method: http.MethodPost,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}:cancelTurn",
-		ids:    []string{project, identity, session},
-		body:   body,
-	})
-}
-
-// TakeSession sends POST /v1/projects/{project}/identities/{identity}/sessions/{session}:take.
-//
-// Take a session.
-//
-// TakeSession asks the machine that holds the session to end the process,
-// so that the inputs sent to it can run; the answer can come while the
-// session is still held. A session that no one holds is
-// FAILED_PRECONDITION. Ask the person first.
-func (s *SessionsService) TakeSession(ctx context.Context, project, identity, session string) (*Session, error) {
-	return call[Session](ctx, s.transport, request{
-		method: http.MethodPost,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions/{session}:take",
-		ids:    []string{project, identity, session},
-	})
-}
-
-// SendMessage sends POST /v1/projects/{project}/identities/{identity}/sessions:sendMessage.
-//
-// Send a message.
-//
-// SendMessage queues `text` as a turn of `session`, or of a new session
-// without one. It answers with the session and `inputId`, the turn to read
-// with GetTurn.
-func (s *SessionsService) SendMessage(ctx context.Context, project, identity string, body SendMessageRequest) (*SendMessageResponse, error) {
-	return call[SendMessageResponse](ctx, s.transport, request{
-		method: http.MethodPost,
-		path:   "/v1/projects/{project}/identities/{identity}/sessions:sendMessage",
-		ids:    []string{project, identity},
-		body:   body,
-	})
-}
-
 // MachinesService holds the operations of [Client].Machines.
 type MachinesService struct{ transport *transport }
 
@@ -1510,17 +1287,20 @@ func (s *MachinesService) ListAll(ctx context.Context, project string, opts *Lis
 // Create a machine.
 //
 // CreateMachine makes a machine that boots from `boot_volume`: a new
-// volume, made with the machine and removed with it, or a volume of the
-// project that no other machine boots from, which is kept when the machine
-// is removed. The answer comes at once, with `STATE_CREATING`; read the
+// volume, made with the machine, or a volume of the project that no other
+// machine boots from. The volume is kept when the machine is removed,
+// unless its `auto_delete` is true, which `boot_volume.auto_delete` sets
+// on a new one. The answer comes at once, with `STATE_CREATING`; read the
 // machine until it is `STATE_RUNNING`.
 //
-// With `identity`, the machine runs as that identity. A managed identity
-// has one machine, deleted or not: a second is ALREADY_EXISTS. Its volume
-// is kept when the machine is removed, and the identity's next machine
-// boots from it: the control API sets `boot_volume.volume` to it, so
-// `boot_volume` is then left out, or names that volume. An identity
-// without one gets a new volume.
+// Without `identity`, the machine gets a new identity of its own, which
+// may call this API and is disabled when the machine is removed. With
+// `identity`, the machine runs as that identity of the project, whose
+// access is not changed; a disabled one is FAILED_PRECONDITION. Such an
+// identity has one machine, deleted or not: a second is ALREADY_EXISTS.
+// It outlives the machine. Its next machine boots from the volume that
+// `boot_volume` says, as any machine does: to go on with the files of the
+// machine before, name that machine's volume in `boot_volume.volume`.
 //
 // Where plans are sold, so is an organization whose creator has none
 // (GetBilling).
@@ -1556,9 +1336,10 @@ func (s *MachinesService) Get(ctx context.Context, project, machine string) (*Ma
 // configured). Until then UndeleteMachine brings it back, and
 // ExpungeMachine removes it at once. Its display name is free at once. At
 // `purge_time` the machine is removed for good, with its boot volume when
-// that was made with it, and the identity of a machine without a managed
-// identity is disabled. A volume given in `boot_volume.volume` is kept,
-// and so is a managed identity's, for that identity's next machine. A machine with another change in progress
+// the volume's `auto_delete` is true, and the identity that was made with
+// it is disabled, and its sessions, Agent Config and channels deleted. Any
+// other boot volume is kept, as a volume of the project that no machine
+// has, and so is an identity given in `identity`. A machine with another change in progress
 // is waited for, up to 20 seconds, and is ABORTED past that. A deleted
 // machine is NOT_FOUND.
 func (s *MachinesService) Delete(ctx context.Context, project, machine string) (*Machine, error) {
@@ -1652,7 +1433,7 @@ func (s *MachinesService) ListMachineFilesAll(ctx context.Context, project, mach
 //
 // Only a running machine answers: any other state is FAILED_PRECONDITION,
 // and a suspended machine is not woken. A deleted machine is NOT_FOUND. A
-// machine whose guest or pod started before this method existed is
+// machine that started before this method existed is
 // FAILED_PRECONDITION too: stop and start it. A guest that does not answer
 // in 5 seconds is UNAVAILABLE.
 //
@@ -1750,34 +1531,14 @@ func (s *MachinesService) DownloadMachineFile(ctx context.Context, project, mach
 	})
 }
 
-// EnableMachineAgent sends POST /v1/projects/{project}/machines/{machine}:enableAgent.
-//
-// Make a machine's agent managed.
-//
-// EnableMachineAgent makes the identity that the machine already runs as
-// a managed one, so that it has sessions and can have channels. The
-// machine runs on, and what its access says stays; the agent may also call
-// this API from then on. The identity and the boot volume are then kept
-// when the machine is removed, until the identity is deleted. A machine
-// whose identity is managed is answered as it is. A deleted machine, and
-// one without an identity, is FAILED_PRECONDITION. An agent may not call
-// it.
-func (s *MachinesService) EnableMachineAgent(ctx context.Context, project, machine string) (*Machine, error) {
-	return call[Machine](ctx, s.transport, request{
-		method: http.MethodPost,
-		path:   "/v1/projects/{project}/machines/{machine}:enableAgent",
-		ids:    []string{project, machine},
-	})
-}
-
 // Expunge sends POST /v1/projects/{project}/machines/{machine}:expunge.
 //
 // Expunge a machine.
 //
 // ExpungeMachine removes the machine, deleted or not, for good, as the
 // purge at `purge_time` would, without waiting for it: its boot volume
-// goes too when it was made with the machine, and the identity of a
-// machine without a managed identity is disabled. Nothing brings it back. The machine is `STATE_DELETING` until it is gone. A
+// goes too when the volume's `auto_delete` is true, and so does the
+// identity that was made with it. Nothing brings it back. The machine is `STATE_DELETING` until it is gone. A
 // machine with another change in progress is waited for, up to 20
 // seconds, and is ABORTED past that; one being removed already is a
 // success.
@@ -1910,8 +1671,7 @@ func (s *MachinesService) Suspend(ctx context.Context, project, machine string) 
 // Undelete a machine.
 //
 // UndeleteMachine brings back a deleted machine before its `purge_time`,
-// stopped, with its boot volume and, for a machine without a managed identity, its
-// identity: start it to run it. A machine that is not deleted is
+// stopped, with its boot volume and its identity: start it to run it. A machine that is not deleted is
 // ALREADY_EXISTS, as is one whose display name another machine of the
 // project took since; rename or delete that one.
 func (s *MachinesService) Undelete(ctx context.Context, project, machine string) (*Machine, error) {
@@ -1954,6 +1714,262 @@ func (s *MachinesService) WriteMachineFile(ctx context.Context, project, machine
 	return call[WriteMachineFileResponse](ctx, s.transport, request{
 		method: http.MethodPost,
 		path:   "/v1/projects/{project}/machines/{machine}:writeFile",
+		ids:    []string{project, machine},
+		body:   body,
+	})
+}
+
+// AgentConfigService holds the operations of [Client].AgentConfig.
+type AgentConfigService struct{ transport *transport }
+
+// Get sends GET /v1/projects/{project}/machines/{machine}/agentConfig.
+//
+// Alpha: requires a deployment that enables it. Get an agent's config.
+//
+// GetAgentConfig answers the machine's config, empty when none was set.
+func (s *AgentConfigService) Get(ctx context.Context, project, machine string) (*AgentConfig, error) {
+	return call[AgentConfig](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/agentConfig",
+		ids:    []string{project, machine},
+	})
+}
+
+// Update sends PATCH /v1/projects/{project}/machines/{machine}/agentConfig.
+//
+// Alpha: requires a deployment that enables it. Update an agent's config.
+//
+// UpdateAgentConfig changes the fields in `update_mask`, or without one
+// every field. Every skill it names must be a skill of the project, and a
+// pinned revision one of that skill's.
+func (s *AgentConfigService) Update(ctx context.Context, project, machine string, body AgentConfig, opts *UpdateAgentConfigOptions) (*AgentConfig, error) {
+	return call[AgentConfig](ctx, s.transport, request{
+		method: http.MethodPatch,
+		path:   "/v1/projects/{project}/machines/{machine}/agentConfig",
+		ids:    []string{project, machine},
+		body:   body,
+		query:  opts.query(),
+	})
+}
+
+// SessionsService holds the operations of [Client].Sessions.
+type SessionsService struct{ transport *transport }
+
+// List sends GET /v1/projects/{project}/machines/{machine}/sessions.
+//
+// List sessions.
+//
+// ListSessions lists the machine's sessions. They are kept with the
+// machine's identity, and go when that identity is deleted.
+func (s *SessionsService) List(ctx context.Context, project, machine string, opts *ListSessionsOptions) (*ListSessionsResponse, error) {
+	return call[ListSessionsResponse](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions",
+		ids:    []string{project, machine},
+		query:  opts.query(),
+	})
+}
+
+// ListItems iterates over the sessions of every page. It loads a page when the
+// loop needs it and stops after the first error. PageToken must be nil.
+func (s *SessionsService) ListItems(ctx context.Context, project, machine string, opts *ListSessionsOptions) iter.Seq2[Session, error] {
+	var page ListSessionsOptions
+	if opts != nil {
+		page = *opts
+	}
+	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Session, *string, error) {
+		next := page
+		next.PageToken = pageToken
+		result, err := s.List(ctx, project, machine, &next)
+		if err != nil {
+			return nil, nil, err
+		}
+		return result.Sessions, result.NextPageToken, nil
+	})
+}
+
+// ListAll returns the sessions of every page in memory, or the first error.
+// PageToken must be nil.
+func (s *SessionsService) ListAll(ctx context.Context, project, machine string, opts *ListSessionsOptions) ([]Session, error) {
+	return collect(s.ListItems(ctx, project, machine, opts))
+}
+
+// Get sends GET /v1/projects/{project}/machines/{machine}/sessions/{session}.
+//
+// Get a session.
+//
+// GetSession reads one session: its harness, whether it is running, and who
+// holds it.
+func (s *SessionsService) Get(ctx context.Context, project, machine, session string) (*Session, error) {
+	return call[Session](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}",
+		ids:    []string{project, machine, session},
+	})
+}
+
+// Update sends PATCH /v1/projects/{project}/machines/{machine}/sessions/{session}.
+//
+// Update a session.
+//
+// UpdateSession changes `title`, and `whenHeld`: what an input does while a
+// person holds the session, `wait` or, for codex only, `inject`.
+func (s *SessionsService) Update(ctx context.Context, project, machine, session string, body Session, opts *UpdateSessionOptions) (*Session, error) {
+	return call[Session](ctx, s.transport, request{
+		method: http.MethodPatch,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}",
+		ids:    []string{project, machine, session},
+		body:   body,
+		query:  opts.query(),
+	})
+}
+
+// ListRecords sends GET /v1/projects/{project}/machines/{machine}/sessions/{session}/records.
+//
+// List a session's records.
+//
+// ListRecords lists the messages of the session's conversation that the
+// machine could read, those of a person at the machine's console included.
+func (s *SessionsService) ListRecords(ctx context.Context, project, machine, session string, opts *ListRecordsOptions) (*ListRecordsResponse, error) {
+	return call[ListRecordsResponse](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}/records",
+		ids:    []string{project, machine, session},
+		query:  opts.query(),
+	})
+}
+
+// ListRecordsItems iterates over the records of every page. It loads a page when the
+// loop needs it and stops after the first error. PageToken must be nil.
+func (s *SessionsService) ListRecordsItems(ctx context.Context, project, machine, session string, opts *ListRecordsOptions) iter.Seq2[Record, error] {
+	var page ListRecordsOptions
+	if opts != nil {
+		page = *opts
+	}
+	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Record, *string, error) {
+		next := page
+		next.PageToken = pageToken
+		result, err := s.ListRecords(ctx, project, machine, session, &next)
+		if err != nil {
+			return nil, nil, err
+		}
+		return result.Records, result.NextPageToken, nil
+	})
+}
+
+// ListRecordsAll returns the records of every page in memory, or the first error.
+// PageToken must be nil.
+func (s *SessionsService) ListRecordsAll(ctx context.Context, project, machine, session string, opts *ListRecordsOptions) ([]Record, error) {
+	return collect(s.ListRecordsItems(ctx, project, machine, session, opts))
+}
+
+// GetRecord sends GET /v1/projects/{project}/machines/{machine}/sessions/{session}/records/{record}.
+//
+// Get a record.
+//
+// GetRecord reads one message of the session's conversation.
+func (s *SessionsService) GetRecord(ctx context.Context, project, machine, session, record string) (*Record, error) {
+	return call[Record](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}/records/{record}",
+		ids:    []string{project, machine, session, record},
+	})
+}
+
+// ListTurns sends GET /v1/projects/{project}/machines/{machine}/sessions/{session}/turns.
+//
+// List a session's turns.
+//
+// ListTurns lists the session's turns: the inputs sent to it and what each
+// did.
+func (s *SessionsService) ListTurns(ctx context.Context, project, machine, session string, opts *ListTurnsOptions) (*ListTurnsResponse, error) {
+	return call[ListTurnsResponse](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}/turns",
+		ids:    []string{project, machine, session},
+		query:  opts.query(),
+	})
+}
+
+// ListTurnsItems iterates over the turns of every page. It loads a page when the
+// loop needs it and stops after the first error. PageToken must be nil.
+func (s *SessionsService) ListTurnsItems(ctx context.Context, project, machine, session string, opts *ListTurnsOptions) iter.Seq2[Turn, error] {
+	var page ListTurnsOptions
+	if opts != nil {
+		page = *opts
+	}
+	return iterateItems(ctx, page.PageToken, func(pageToken *string) ([]Turn, *string, error) {
+		next := page
+		next.PageToken = pageToken
+		result, err := s.ListTurns(ctx, project, machine, session, &next)
+		if err != nil {
+			return nil, nil, err
+		}
+		return result.Turns, result.NextPageToken, nil
+	})
+}
+
+// ListTurnsAll returns the turns of every page in memory, or the first error.
+// PageToken must be nil.
+func (s *SessionsService) ListTurnsAll(ctx context.Context, project, machine, session string, opts *ListTurnsOptions) ([]Turn, error) {
+	return collect(s.ListTurnsItems(ctx, project, machine, session, opts))
+}
+
+// GetTurn sends GET /v1/projects/{project}/machines/{machine}/sessions/{session}/turns/{turn}.
+//
+// Get a turn.
+//
+// GetTurn reads one turn: its input, its state and its output.
+func (s *SessionsService) GetTurn(ctx context.Context, project, machine, session, turn string) (*Turn, error) {
+	return call[Turn](ctx, s.transport, request{
+		method: http.MethodGet,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}/turns/{turn}",
+		ids:    []string{project, machine, session, turn},
+	})
+}
+
+// CancelTurn sends POST /v1/projects/{project}/machines/{machine}/sessions/{session}:cancelTurn.
+//
+// Cancel a turn.
+//
+// CancelTurn cancels a turn that has not started, or asks the machine to stop
+// one that is running. What the turn already did stays done.
+func (s *SessionsService) CancelTurn(ctx context.Context, project, machine, session string, body CancelTurnRequest) (*CancelTurnResponse, error) {
+	return call[CancelTurnResponse](ctx, s.transport, request{
+		method: http.MethodPost,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}:cancelTurn",
+		ids:    []string{project, machine, session},
+		body:   body,
+	})
+}
+
+// TakeSession sends POST /v1/projects/{project}/machines/{machine}/sessions/{session}:take.
+//
+// Take a session.
+//
+// TakeSession asks the machine that holds the session to end the process,
+// so that the inputs sent to it can run; the answer can come while the
+// session is still held. A session that no one holds is
+// FAILED_PRECONDITION. Ask the person first.
+func (s *SessionsService) TakeSession(ctx context.Context, project, machine, session string) (*Session, error) {
+	return call[Session](ctx, s.transport, request{
+		method: http.MethodPost,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions/{session}:take",
+		ids:    []string{project, machine, session},
+	})
+}
+
+// SendMessage sends POST /v1/projects/{project}/machines/{machine}/sessions:sendMessage.
+//
+// Send a message.
+//
+// SendMessage queues `text` as a turn of `session`, or of a new session
+// without one. It answers with the session and `inputId`, the turn to read
+// with GetTurn.
+func (s *SessionsService) SendMessage(ctx context.Context, project, machine string, body SendMessageRequest) (*SendMessageResponse, error) {
+	return call[SendMessageResponse](ctx, s.transport, request{
+		method: http.MethodPost,
+		path:   "/v1/projects/{project}/machines/{machine}/sessions:sendMessage",
 		ids:    []string{project, machine},
 		body:   body,
 	})
@@ -2330,8 +2346,7 @@ func (s *VolumesService) Get(ctx context.Context, project, volume string) (*Volu
 //
 // DeleteVolume removes the volume and its files for good. A volume a
 // machine, deleted or not, boots from or has attached is
-// FAILED_PRECONDITION: expunge the machine or detach the volume first. A managed identity's volume may be deleted once its
-// machine is gone; the identity's next machine then gets a new one.
+// FAILED_PRECONDITION: expunge the machine or detach the volume first.
 func (s *VolumesService) Delete(ctx context.Context, project, volume string) error {
 	return callEmpty(ctx, s.transport, request{
 		method: http.MethodDelete,
@@ -2344,8 +2359,12 @@ func (s *VolumesService) Delete(ctx context.Context, project, volume string) err
 //
 // Update a volume.
 //
-// UpdateVolume changes `display_name` or `size_bytes`, one of them in a
-// request (INVALID_ARGUMENT for both). The volume grows, never shrinks
+// UpdateVolume changes `display_name`, `size_bytes` or `auto_delete`, one
+// of them in a request (INVALID_ARGUMENT for more). `auto_delete` changes
+// at once, whatever has the volume. While the machine that boots from the
+// volume is being removed for good, false keeps the volume if it is set
+// before the removal reaches the volume's disk; set after that, the
+// request is still answered and the volume goes. The volume grows, never shrinks
 // (INVALID_ARGUMENT), while no machine has it or its machine is
 // `STATE_RUNNING` or `STATE_STOPPED` (FAILED_PRECONDITION otherwise). It
 // answers with the new size. A running machine goes on, and its guest grows
@@ -2657,6 +2676,28 @@ func (o *UpdateCredentialOptions) query() url.Values {
 	return query
 }
 
+// ListEventsOptions holds the query parameters of [CredentialsService.ListEvents].
+type ListEventsOptions struct {
+	// (OPTIONAL) At most this many; 50 if 0, at most 1000.
+	PageSize *int
+	// (OPTIONAL)
+	PageToken *string
+}
+
+func (o *ListEventsOptions) query() url.Values {
+	if o == nil {
+		return nil
+	}
+	query := url.Values{}
+	if o.PageSize != nil {
+		query.Set("pageSize", strconv.Itoa(*o.PageSize))
+	}
+	if o.PageToken != nil {
+		query.Set("pageToken", *o.PageToken)
+	}
+	return query
+}
+
 // UpdateOAuthClientOptions holds the query parameters of [CredentialsService.UpdateOAuthClient].
 type UpdateOAuthClientOptions struct {
 	// The fields to replace: client_id, encrypted_client_secret, provider, or
@@ -2723,8 +2764,10 @@ func (o *ListEnvironmentVariablesOptions) query() url.Values {
 // UpdateEnvironmentVariableOptions holds the query parameters of [EnvironmentVariablesService.Update].
 type UpdateEnvironmentVariableOptions struct {
 	// value for a variable, encrypted_value for a secret, or "*" for either.
-	// Empty replaces the value that is set. key and secret cannot be
-	// updated (IMMUTABLE_FIELD).
+	// Empty replaces the value that is set; if none is set, nothing changes
+	// and the answer is the variable as it is. To empty a variable's value,
+	// name value here and leave it empty. key and secret cannot be updated
+	// (IMMUTABLE_FIELD).
 	UpdateMask *string
 }
 
@@ -2825,11 +2868,59 @@ func (o *ListIdentitiesOptions) query() url.Values {
 
 // UpdateAccessOptions holds the query parameters of [IdentitiesService.UpdateAccess].
 type UpdateAccessOptions struct {
-	// Only "statements" may be updated; empty or unset means all.
+	// Only "statements" may be updated. Empty or unset replaces the statements
+	// with those that are set; if none is set, nothing changes and the answer
+	// is the access as it is. To remove every statement, name statements here
+	// and leave it empty.
 	UpdateMask *string
 }
 
 func (o *UpdateAccessOptions) query() url.Values {
+	if o == nil {
+		return nil
+	}
+	query := url.Values{}
+	if o.UpdateMask != nil {
+		query.Set("updateMask", *o.UpdateMask)
+	}
+	return query
+}
+
+// ListMachinesOptions holds the query parameters of [MachinesService.List].
+type ListMachinesOptions struct {
+	// (OPTIONAL) At most this many; 50 if 0, at most 1000.
+	PageSize *int
+	// (OPTIONAL)
+	PageToken *string
+	// (OPTIONAL) List the deleted machines too.
+	ShowDeleted *bool
+}
+
+func (o *ListMachinesOptions) query() url.Values {
+	if o == nil {
+		return nil
+	}
+	query := url.Values{}
+	if o.PageSize != nil {
+		query.Set("pageSize", strconv.Itoa(*o.PageSize))
+	}
+	if o.PageToken != nil {
+		query.Set("pageToken", *o.PageToken)
+	}
+	if o.ShowDeleted != nil {
+		query.Set("showDeleted", strconv.FormatBool(*o.ShowDeleted))
+	}
+	return query
+}
+
+// UpdateMachineOptions holds the query parameters of [MachinesService.Update].
+type UpdateMachineOptions struct {
+	// The fields to change: `display_name`. Omitted: the fields set in
+	// `machine`.
+	UpdateMask *string
+}
+
+func (o *UpdateMachineOptions) query() url.Values {
 	if o == nil {
 		return nil
 	}
@@ -2854,6 +2945,34 @@ func (o *UpdateAgentConfigOptions) query() url.Values {
 	query := url.Values{}
 	if o.UpdateMask != nil {
 		query.Set("updateMask", *o.UpdateMask)
+	}
+	return query
+}
+
+// ListMachineFilesOptions holds the query parameters of [MachinesService.ListMachineFiles].
+type ListMachineFilesOptions struct {
+	// (OPTIONAL) The folder's absolute path, such as `/home/ubuntu/`, which is the one
+	// if it is empty.
+	Folder *string
+	// (OPTIONAL) At most this many; 50 if 0, at most 1000.
+	PageSize *int
+	// (OPTIONAL)
+	PageToken *string
+}
+
+func (o *ListMachineFilesOptions) query() url.Values {
+	if o == nil {
+		return nil
+	}
+	query := url.Values{}
+	if o.Folder != nil {
+		query.Set("folder", *o.Folder)
+	}
+	if o.PageSize != nil {
+		query.Set("pageSize", strconv.Itoa(*o.PageSize))
+	}
+	if o.PageToken != nil {
+		query.Set("pageToken", *o.PageToken)
 	}
 	return query
 }
@@ -2941,79 +3060,6 @@ func (o *ListTurnsOptions) query() url.Values {
 	return query
 }
 
-// ListMachinesOptions holds the query parameters of [MachinesService.List].
-type ListMachinesOptions struct {
-	// (OPTIONAL) At most this many; 50 if 0, at most 1000.
-	PageSize *int
-	// (OPTIONAL)
-	PageToken *string
-	// (OPTIONAL) List the deleted machines too.
-	ShowDeleted *bool
-}
-
-func (o *ListMachinesOptions) query() url.Values {
-	if o == nil {
-		return nil
-	}
-	query := url.Values{}
-	if o.PageSize != nil {
-		query.Set("pageSize", strconv.Itoa(*o.PageSize))
-	}
-	if o.PageToken != nil {
-		query.Set("pageToken", *o.PageToken)
-	}
-	if o.ShowDeleted != nil {
-		query.Set("showDeleted", strconv.FormatBool(*o.ShowDeleted))
-	}
-	return query
-}
-
-// UpdateMachineOptions holds the query parameters of [MachinesService.Update].
-type UpdateMachineOptions struct {
-	// The fields to change: `display_name`. Omitted: the fields set in
-	// `machine`.
-	UpdateMask *string
-}
-
-func (o *UpdateMachineOptions) query() url.Values {
-	if o == nil {
-		return nil
-	}
-	query := url.Values{}
-	if o.UpdateMask != nil {
-		query.Set("updateMask", *o.UpdateMask)
-	}
-	return query
-}
-
-// ListMachineFilesOptions holds the query parameters of [MachinesService.ListMachineFiles].
-type ListMachineFilesOptions struct {
-	// (OPTIONAL) The folder's absolute path, such as `/home/ubuntu/`, which is the one
-	// if it is empty.
-	Folder *string
-	// (OPTIONAL) At most this many; 50 if 0, at most 1000.
-	PageSize *int
-	// (OPTIONAL)
-	PageToken *string
-}
-
-func (o *ListMachineFilesOptions) query() url.Values {
-	if o == nil {
-		return nil
-	}
-	query := url.Values{}
-	if o.Folder != nil {
-		query.Set("folder", *o.Folder)
-	}
-	if o.PageSize != nil {
-		query.Set("pageSize", strconv.Itoa(*o.PageSize))
-	}
-	if o.PageToken != nil {
-		query.Set("pageToken", *o.PageToken)
-	}
-	return query
-}
-
 // DownloadMachineFileOptions holds the query parameters of [MachinesService.DownloadMachineFile].
 type DownloadMachineFileOptions struct {
 	// The file's absolute path.
@@ -3048,8 +3094,9 @@ func (o *QueryMachineUsageOptions) query() url.Values {
 
 // UpdateNetworkPolicyOptions holds the query parameters of [NetworkPolicyService.Update].
 type UpdateNetworkPolicyOptions struct {
-	// rules, dns_allowed_hosts or "*". Empty is the fields that the policy has,
-	// and rules if it has none of them.
+	// rules, dns_allowed_hosts or "*". Empty is the fields that the policy has;
+	// if it has none of them, nothing changes and the answer is the policy as
+	// it is. To remove every rule, name rules here and leave it empty.
 	UpdateMask *string
 }
 
@@ -3207,8 +3254,8 @@ func (o *ListVolumesOptions) query() url.Values {
 
 // UpdateVolumeOptions holds the query parameters of [VolumesService.Update].
 type UpdateVolumeOptions struct {
-	// The fields to change: `display_name` or `size_bytes`. Omitted: the
-	// fields set in `volume`.
+	// The fields to change: `display_name`, `size_bytes` or `auto_delete`.
+	// Omitted: the fields set in `volume`.
 	UpdateMask *string
 }
 
@@ -3279,7 +3326,8 @@ func (o *QueryProjectUsageOptions) query() url.Values {
 
 // ListProvidersOptions holds the query parameters of [ProvidersService.List].
 type ListProvidersOptions struct {
-	// (OPTIONAL)
+	// (OPTIONAL) A page may hold fewer providers than this, or none: the list ends when
+	// `next_page_token` is empty.
 	PageSize *int
 	// (OPTIONAL)
 	PageToken *string

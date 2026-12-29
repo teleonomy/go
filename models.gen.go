@@ -1137,7 +1137,9 @@ type Credential struct {
 	// (IDENTIFIER)
 	Name *string `json:"name,omitzero"`
 	// (IMMUTABLE) The provider, as ListProviders names it, e.g. `github`. `custom` is any
-	// HTTPS API: destination then says which.
+	// HTTPS API: destination then says which. The credential of the project's
+	// shared volume has `volume`, which is not in that list: it is made with
+	// the volume.
 	//
 	// Required.
 	Provider *string `json:"provider,omitzero"`
@@ -1259,6 +1261,88 @@ func (x *Credential) GetRoute() Route {
 		return zero
 	}
 	return *x.Route
+}
+
+// ListEventsResponse is the contract's teleonomy.credentials.v1.ListEventsResponse.
+type ListEventsResponse struct {
+	// The latest first.
+	Events        []Event `json:"events,omitzero"`
+	NextPageToken *string `json:"nextPageToken,omitzero"`
+}
+
+// GetNextPageToken returns the value of NextPageToken, or its zero value when absent.
+func (x *ListEventsResponse) GetNextPageToken() string {
+	if x == nil || x.NextPageToken == nil {
+		var zero string
+		return zero
+	}
+	return *x.NextPageToken
+}
+
+// Event is the contract's teleonomy.credentials.v1.Event.
+//
+// A change in the health of a credential's OAuth version.
+type Event struct {
+	// What changed: `oauth.refresh_refused` (the provider refused the refresh),
+	// `oauth.refresh_failed` (a refresh failed for a reason retrying may
+	// change), `oauth.reauthorization_required` (the version cannot work again
+	// without a new consent) or `oauth.recovered`. More types may be added:
+	// accept one you do not know.
+	//
+	// Output only.
+	Type *string `json:"type,omitzero"`
+	// A short code for why: `invalid_grant` or `invalid_client` (refused),
+	// `provider_unavailable` (failed), `expired` or `unavailable`
+	// (reauthorization required), `refreshed` or `reauthorized` (recovered).
+	// More reasons may be added: accept one you do not know.
+	//
+	// Output only.
+	Reason *string `json:"reason,omitzero"`
+	// The version it is about,
+	// `projects/{project}/credentials/{credential}/versions/{version}`.
+	//
+	// Output only.
+	Version *string `json:"version,omitzero"`
+	// When the health changed.
+	//
+	// Output only.
+	OccurTime *time.Time `json:"occurTime,omitzero"`
+}
+
+// GetType returns the value of Type, or its zero value when absent.
+func (x *Event) GetType() string {
+	if x == nil || x.Type == nil {
+		var zero string
+		return zero
+	}
+	return *x.Type
+}
+
+// GetReason returns the value of Reason, or its zero value when absent.
+func (x *Event) GetReason() string {
+	if x == nil || x.Reason == nil {
+		var zero string
+		return zero
+	}
+	return *x.Reason
+}
+
+// GetVersion returns the value of Version, or its zero value when absent.
+func (x *Event) GetVersion() string {
+	if x == nil || x.Version == nil {
+		var zero string
+		return zero
+	}
+	return *x.Version
+}
+
+// GetOccurTime returns the value of OccurTime, or its zero value when absent.
+func (x *Event) GetOccurTime() time.Time {
+	if x == nil || x.OccurTime == nil {
+		var zero time.Time
+		return zero
+	}
+	return *x.OccurTime
 }
 
 // OAuthClient is the contract's teleonomy.credentials.v1.OauthClient.
@@ -2115,12 +2199,6 @@ type Identity struct {
 	Project *string `json:"project,omitzero"`
 	// Output only.
 	CreateTime *time.Time `json:"createTime,omitzero"`
-	// Whether the identity is an agent's, made with `:createManaged`: it can
-	// own a machine, a volume and sessions. An identity made with `POST
-	// …/identities` is not.
-	//
-	// Output only.
-	Managed *bool `json:"managed,omitzero"`
 	// When the identity was disabled; unset while it is enabled.
 	//
 	// Output only.
@@ -2152,15 +2230,6 @@ func (x *Identity) GetCreateTime() time.Time {
 		return zero
 	}
 	return *x.CreateTime
-}
-
-// GetManaged returns the value of Managed, or its zero value when absent.
-func (x *Identity) GetManaged() bool {
-	if x == nil || x.Managed == nil {
-		var zero bool
-		return zero
-	}
-	return *x.Managed
 }
 
 // GetDisableTime returns the value of DisableTime, or its zero value when absent.
@@ -2295,9 +2364,257 @@ func (x *Access) GetCreateTime() time.Time {
 	return *x.CreateTime
 }
 
-// AgentConfig is what a managed identity's coding agents run with. Each
-// identity has its own. It holds no secret: an MCP server's secret is in
-// a credential of the project, which Broker adds to the requests.
+// ListMachinesResponse is the contract's teleonomy.compute.v1.ListMachinesResponse.
+type ListMachinesResponse struct {
+	// Ordered by display name.
+	Machines      []Machine `json:"machines,omitzero"`
+	NextPageToken *string   `json:"nextPageToken,omitzero"`
+}
+
+// GetNextPageToken returns the value of NextPageToken, or its zero value when absent.
+func (x *ListMachinesResponse) GetNextPageToken() string {
+	if x == nil || x.NextPageToken == nil {
+		var zero string
+		return zero
+	}
+	return *x.NextPageToken
+}
+
+// Machine is one virtual machine: Ubuntu, booted from a volume of its
+// project.
+type Machine struct {
+	// (IDENTIFIER) `projects/{project}/machines/{machine}`,
+	// where `{machine}` is `mch_…`.
+	Name *string `json:"name,omitzero"`
+	// (OPTIONAL) The name a person gives it, unique in the project: 3 to 40 lowercase
+	// letters, digits and hyphens, starting with a letter and not ending with
+	// a hyphen. One is chosen if it is empty on creation. UpdateMachine
+	// changes it.
+	DisplayName *string `json:"displayName,omitzero"`
+	// Output only.
+	State *MachineState `json:"state,omitzero"`
+	// (IMMUTABLE) (OPTIONAL) The number of virtual CPUs, 1 to 8; 2 if 0. INVALID_ARGUMENT otherwise.
+	CPUs *int `json:"cpus,omitzero"`
+	// (IMMUTABLE) (OPTIONAL) The most memory the machine can use, in bytes; 8 GiB if 0. The machine
+	// holds what its guest uses, up to this. At least 512 MiB, the memory a
+	// machine boots with, and at most 48 GiB; INVALID_ARGUMENT otherwise.
+	//
+	// A 64-bit integer in decimal.
+	MemoryLimitBytes *string `json:"memoryLimitBytes,omitzero"`
+	// (IMMUTABLE) (OPTIONAL) The image of the first boot; `ubuntu-24.04` if empty.
+	Image *string `json:"image,omitzero"`
+	// Output only.
+	CreateTime *time.Time `json:"createTime,omitzero"`
+	// The user to sign in as over SSH, with a key of the project. The
+	// connection goes through the SSH gateway, as `teleonomy machines ssh`
+	// does: see GenerateTunnelTicket.
+	//
+	// Output only.
+	SSHUser *string `json:"sshUser,omitzero"`
+	// The version of the platform programs the machine's guest runs: the guest
+	// relay, the guest hook and the `teleonomy` CLI. A guest runs those of its
+	// last boot until it boots again; a suspend and a wake keep them. Empty:
+	// unknown, as for a machine last booted before this was recorded.
+	//
+	// Output only.
+	GuestVersion *string `json:"guestVersion,omitzero"`
+	// `guest_version` is not that of the current release, or is empty. A stop
+	// and a start give the guest the current programs.
+	//
+	// Output only.
+	StaleGuestVersion *bool `json:"staleGuestVersion,omitzero"`
+	// When DeleteMachine deleted it; empty for a machine that is not deleted.
+	//
+	// Output only.
+	DeleteTime *time.Time `json:"deleteTime,omitzero"`
+	// When a deleted machine is removed for good, with its boot volume if the
+	// volume's `auto_delete` is true; empty for a machine that is not deleted.
+	//
+	// Output only.
+	PurgeTime *time.Time `json:"purgeTime,omitzero"`
+	// The memory the machine's guest uses now, in bytes: its total memory
+	// less what it says is available without swapping, so file cache it can
+	// give back is not counted. It is what the guest uses, not what its host
+	// sets aside for it, which is `memory_reserved_bytes`. Read from the
+	// running guest every 2 s. Absent, not 0, when the machine is not running
+	// (stopped, suspended, starting) and when no figure arrived in the last
+	// 10 s. The guest reports it, so a program in the guest can make it say
+	// anything.
+	//
+	// A 64-bit integer in decimal. Output only.
+	MemoryUsedBytes Nullable[string] `json:"memoryUsedBytes,omitzero"`
+	// The CPUs the machine uses now: 0.9 is 90 % of one CPU, and the most is
+	// about `cpus`. It is the CPU time the machine took on its host over
+	// the last 2 s, per second: the guest's vCPUs and the work its host does
+	// for its disk and network, so it can pass `cpus` a little. The host
+	// measures it; the guest cannot change it.
+	// Absent, not 0, when the machine is not running (stopped, suspended,
+	// starting), for the first seconds after a start, a wake or a move, and
+	// when no figure arrived in the last 10 s.
+	//
+	// Output only.
+	CPUsUsed Nullable[Double] `json:"cpusUsed,omitzero"`
+	// The memory the machine's host sets aside for it, in bytes, as of the
+	// last reading, every 2 s: what the guest says it needs plus headroom to
+	// grow into, up to `memory_limit_bytes`, so a program in the guest can
+	// raise it. Above `memory_used_bytes`, it is memory held that nothing
+	// uses; for an idle machine it is the least its host sets aside. It can
+	// be below `memory_used_bytes`: a guest that grows faster than a reading,
+	// or on a host with no memory to spare, holds the rest on a loan from its
+	// host until the host has room. After the guest gives memory back it
+	// stays at the old figure for about a reading.
+	// `UsageGroup.memory_granted_mib_seconds` adds it up over time. Absent,
+	// not 0, when the machine is not running (stopped, suspended, starting)
+	// and when no figure arrived in the last 10 s; it can be there when
+	// `memory_used_bytes` is not.
+	//
+	// A 64-bit integer in decimal. Output only.
+	MemoryReservedBytes Nullable[string] `json:"memoryReservedBytes,omitzero"`
+	// (IMMUTABLE) (OPTIONAL) The identity the machine runs as, in the same project. On creation,
+	// an identity of the project; left out, the machine gets a new one. The
+	// machine's sessions and guest tools need the identity's access to allow
+	// the project's Teleonomy credential; a machine made without `identity`
+	// has it.
+	Identity *string `json:"identity,omitzero"`
+	// The volumes mounted in the machine's guest, by path.
+	//
+	// Output only.
+	Mounts []Mount `json:"mounts,omitzero"`
+	// (IMMUTABLE) (OPTIONAL) The volume the machine boots from, which holds its files. On creation,
+	// a new volume of `boot_volume.size_bytes`, or `boot_volume.volume`; a new
+	// volume of 10 GiB if absent. In the answer, always `boot_volume.volume`:
+	// read the size and what is used with GetVolume.
+	BootVolume *BootVolume `json:"bootVolume,omitzero"`
+}
+
+// GetName returns the value of Name, or its zero value when absent.
+func (x *Machine) GetName() string {
+	if x == nil || x.Name == nil {
+		var zero string
+		return zero
+	}
+	return *x.Name
+}
+
+// GetDisplayName returns the value of DisplayName, or its zero value when absent.
+func (x *Machine) GetDisplayName() string {
+	if x == nil || x.DisplayName == nil {
+		var zero string
+		return zero
+	}
+	return *x.DisplayName
+}
+
+// GetState returns the value of State, or its zero value when absent.
+func (x *Machine) GetState() MachineState {
+	if x == nil || x.State == nil {
+		var zero MachineState
+		return zero
+	}
+	return *x.State
+}
+
+// GetCPUs returns the value of CPUs, or its zero value when absent.
+func (x *Machine) GetCPUs() int {
+	if x == nil || x.CPUs == nil {
+		var zero int
+		return zero
+	}
+	return *x.CPUs
+}
+
+// GetMemoryLimitBytes returns the value of MemoryLimitBytes, or its zero value when absent.
+func (x *Machine) GetMemoryLimitBytes() string {
+	if x == nil || x.MemoryLimitBytes == nil {
+		var zero string
+		return zero
+	}
+	return *x.MemoryLimitBytes
+}
+
+// GetImage returns the value of Image, or its zero value when absent.
+func (x *Machine) GetImage() string {
+	if x == nil || x.Image == nil {
+		var zero string
+		return zero
+	}
+	return *x.Image
+}
+
+// GetCreateTime returns the value of CreateTime, or its zero value when absent.
+func (x *Machine) GetCreateTime() time.Time {
+	if x == nil || x.CreateTime == nil {
+		var zero time.Time
+		return zero
+	}
+	return *x.CreateTime
+}
+
+// GetSSHUser returns the value of SSHUser, or its zero value when absent.
+func (x *Machine) GetSSHUser() string {
+	if x == nil || x.SSHUser == nil {
+		var zero string
+		return zero
+	}
+	return *x.SSHUser
+}
+
+// GetGuestVersion returns the value of GuestVersion, or its zero value when absent.
+func (x *Machine) GetGuestVersion() string {
+	if x == nil || x.GuestVersion == nil {
+		var zero string
+		return zero
+	}
+	return *x.GuestVersion
+}
+
+// GetStaleGuestVersion returns the value of StaleGuestVersion, or its zero value when absent.
+func (x *Machine) GetStaleGuestVersion() bool {
+	if x == nil || x.StaleGuestVersion == nil {
+		var zero bool
+		return zero
+	}
+	return *x.StaleGuestVersion
+}
+
+// GetDeleteTime returns the value of DeleteTime, or its zero value when absent.
+func (x *Machine) GetDeleteTime() time.Time {
+	if x == nil || x.DeleteTime == nil {
+		var zero time.Time
+		return zero
+	}
+	return *x.DeleteTime
+}
+
+// GetPurgeTime returns the value of PurgeTime, or its zero value when absent.
+func (x *Machine) GetPurgeTime() time.Time {
+	if x == nil || x.PurgeTime == nil {
+		var zero time.Time
+		return zero
+	}
+	return *x.PurgeTime
+}
+
+// GetIdentity returns the value of Identity, or its zero value when absent.
+func (x *Machine) GetIdentity() string {
+	if x == nil || x.Identity == nil {
+		var zero string
+		return zero
+	}
+	return *x.Identity
+}
+
+// GetBootVolume returns BootVolume, or nil when x is nil.
+func (x *Machine) GetBootVolume() *BootVolume {
+	if x == nil {
+		return nil
+	}
+	return x.BootVolume
+}
+
+// AgentConfig is what a machine's coding agents run with. Each machine has
+// its own. It holds no secret: an MCP server's secret is in a credential of
+// the project, which Broker adds to the requests.
 type AgentConfig struct {
 	// (IDENTIFIER)
 	Name *string `json:"name,omitzero"`
@@ -2361,6 +2678,85 @@ func (x *AgentConfig) GetUpdateTime() time.Time {
 		return zero
 	}
 	return *x.UpdateTime
+}
+
+// ListMachineFilesResponse is the contract's teleonomy.compute.v1.ListMachineFilesResponse.
+type ListMachineFilesResponse struct {
+	// Ordered by name. Each page is of the folder as it is then.
+	MachineFiles  []MachineFile `json:"machineFiles,omitzero"`
+	NextPageToken *string       `json:"nextPageToken,omitzero"`
+}
+
+// GetNextPageToken returns the value of NextPageToken, or its zero value when absent.
+func (x *ListMachineFilesResponse) GetNextPageToken() string {
+	if x == nil || x.NextPageToken == nil {
+		var zero string
+		return zero
+	}
+	return *x.NextPageToken
+}
+
+// MachineFile is the contract's teleonomy.compute.v1.MachineFile.
+//
+// A file or a folder in a machine, as the machine says.
+type MachineFile struct {
+	// The absolute path. A folder's, and that of a link to one, ends in `/`.
+	//
+	// Output only.
+	Path *string `json:"path,omitzero"`
+	// None for a folder.
+	//
+	// A 64-bit integer in decimal. Output only.
+	SizeBytes *string `json:"sizeBytes,omitzero"`
+	// Output only.
+	UpdateTime *time.Time `json:"updateTime,omitzero"`
+	// The version of the content. Only DownloadMachineFile and WriteMachineFile
+	// give it: a list does not read the files.
+	//
+	// Output only.
+	Etag *string `json:"etag,omitzero"`
+}
+
+// GetPath returns the value of Path, or its zero value when absent.
+func (x *MachineFile) GetPath() string {
+	if x == nil || x.Path == nil {
+		var zero string
+		return zero
+	}
+	return *x.Path
+}
+
+// GetSizeBytes returns the value of SizeBytes, or its zero value when absent.
+func (x *MachineFile) GetSizeBytes() string {
+	if x == nil || x.SizeBytes == nil {
+		var zero string
+		return zero
+	}
+	return *x.SizeBytes
+}
+
+// GetUpdateTime returns the value of UpdateTime, or its zero value when absent.
+func (x *MachineFile) GetUpdateTime() time.Time {
+	if x == nil || x.UpdateTime == nil {
+		var zero time.Time
+		return zero
+	}
+	return *x.UpdateTime
+}
+
+// GetEtag returns the value of Etag, or its zero value when absent.
+func (x *MachineFile) GetEtag() string {
+	if x == nil || x.Etag == nil {
+		var zero string
+		return zero
+	}
+	return *x.Etag
+}
+
+// ListProcessesResponse is the contract's teleonomy.compute.v1.ListProcessesResponse.
+type ListProcessesResponse struct {
+	// Ordered by pid.
+	Processes []Process `json:"processes,omitzero"`
 }
 
 // ListSessionsResponse is the contract's teleonomy.sessions.v1.ListSessionsResponse.
@@ -2699,331 +3095,6 @@ func (x *SendMessageResponse) GetInputID() string {
 	return *x.InputID
 }
 
-// ListMachinesResponse is the contract's teleonomy.compute.v1.ListMachinesResponse.
-type ListMachinesResponse struct {
-	// Ordered by display name.
-	Machines      []Machine `json:"machines,omitzero"`
-	NextPageToken *string   `json:"nextPageToken,omitzero"`
-}
-
-// GetNextPageToken returns the value of NextPageToken, or its zero value when absent.
-func (x *ListMachinesResponse) GetNextPageToken() string {
-	if x == nil || x.NextPageToken == nil {
-		var zero string
-		return zero
-	}
-	return *x.NextPageToken
-}
-
-// Machine is one virtual machine: Ubuntu, booted from a volume of its
-// project.
-type Machine struct {
-	// (IDENTIFIER) `projects/{project}/machines/{machine}`,
-	// where `{machine}` is `mch_…`.
-	Name *string `json:"name,omitzero"`
-	// (OPTIONAL) The name a person gives it, unique in the project: 3 to 40 lowercase
-	// letters, digits and hyphens, starting with a letter and not ending with
-	// a hyphen. One is chosen if it is empty on creation. UpdateMachine
-	// changes it.
-	DisplayName *string `json:"displayName,omitzero"`
-	// Output only.
-	State *MachineState `json:"state,omitzero"`
-	// (IMMUTABLE) (OPTIONAL) The number of virtual CPUs, 1 to 8; 2 if 0. INVALID_ARGUMENT otherwise.
-	CPUs *int `json:"cpus,omitzero"`
-	// (IMMUTABLE) (OPTIONAL) The most memory the machine can use, in bytes; 8 GiB if 0. The machine
-	// holds what its guest uses, up to this. At least 512 MiB, the memory a
-	// machine boots with, and at most 48 GiB; INVALID_ARGUMENT otherwise.
-	//
-	// A 64-bit integer in decimal.
-	MemoryLimitBytes *string `json:"memoryLimitBytes,omitzero"`
-	// (IMMUTABLE) (OPTIONAL) The image of the first boot; `ubuntu-24.04` if empty.
-	Image *string `json:"image,omitzero"`
-	// Output only.
-	CreateTime *time.Time `json:"createTime,omitzero"`
-	// The user to sign in as over SSH, with a key of the project. The
-	// connection goes through the SSH gateway, as `teleonomy machines ssh`
-	// does: see GenerateTunnelTicket.
-	//
-	// Output only.
-	SSHUser *string `json:"sshUser,omitzero"`
-	// The version of the platform programs the machine's guest runs: the guest
-	// relay, the guest hook and the `teleonomy` CLI. A guest runs those of its
-	// last boot until it boots again; a suspend and a wake keep them. Empty:
-	// unknown, as for a machine last booted before this was recorded.
-	//
-	// Output only.
-	GuestVersion *string `json:"guestVersion,omitzero"`
-	// `guest_version` is not that of the current release, or is empty. A stop
-	// and a start give the guest the current programs.
-	//
-	// Output only.
-	StaleGuestVersion *bool `json:"staleGuestVersion,omitzero"`
-	// When DeleteMachine deleted it; empty for a machine that is not deleted.
-	//
-	// Output only.
-	DeleteTime *time.Time `json:"deleteTime,omitzero"`
-	// When a deleted machine is removed for good, with its boot volume if that
-	// was made with it; empty for a machine that is not deleted.
-	//
-	// Output only.
-	PurgeTime *time.Time `json:"purgeTime,omitzero"`
-	// The memory the machine's guest uses now, in bytes: its total memory
-	// less what it says is available without swapping, so file cache it can
-	// give back is not counted. It is what the guest uses, not what its host
-	// sets aside for it, which is `memory_reserved_bytes`. Read from the
-	// running guest every 2 s. Absent, not 0, when the machine is not running
-	// (stopped, suspended, starting) and when no figure arrived in the last
-	// 10 s. The guest reports it, so a program in the guest can make it say
-	// anything.
-	//
-	// A 64-bit integer in decimal. Output only.
-	MemoryUsedBytes Nullable[string] `json:"memoryUsedBytes,omitzero"`
-	// The CPUs the machine uses now: 0.9 is 90 % of one CPU, and the most is
-	// about `cpus`. It is the CPU time the machine's hypervisor process used
-	// on the host over the last 2 s, per second: the guest's vCPUs and the
-	// work the hypervisor does for its disk and network, so it can pass
-	// `cpus` a little. The host measures it; the guest cannot change it.
-	// Absent, not 0, when the machine is not running (stopped, suspended,
-	// starting), for the first seconds after a start, a wake or a move, and
-	// when no figure arrived in the last 10 s.
-	//
-	// Output only.
-	CPUsUsed Nullable[Double] `json:"cpusUsed,omitzero"`
-	// The memory the machine's host sets aside for it, in bytes, as of the
-	// last reading, every 2 s: what the guest says it needs plus headroom to
-	// grow into, up to `memory_limit_bytes`, so a program in the guest can
-	// raise it. Above `memory_used_bytes`, it is memory held that nothing
-	// uses; for an idle machine it is the least its host sets aside. It can
-	// be below `memory_used_bytes`: a guest that grows faster than a reading,
-	// or on a host with no memory to spare, holds the rest on a loan from its
-	// host until the host has room. After the guest gives memory back it
-	// stays at the old figure for about a reading.
-	// `UsageGroup.memory_granted_mib_seconds` adds it up over time. Absent,
-	// not 0, when the machine is not running (stopped, suspended, starting)
-	// and when no figure arrived in the last 10 s; it can be there when
-	// `memory_used_bytes` is not.
-	//
-	// A 64-bit integer in decimal. Output only.
-	MemoryReservedBytes Nullable[string] `json:"memoryReservedBytes,omitzero"`
-	// (IMMUTABLE) (OPTIONAL) The managed identity of the machine, in the same project. Empty for
-	// machines whose identity was created automatically, until
-	// EnableMachineAgent.
-	Identity *string `json:"identity,omitzero"`
-	// The volumes mounted in the machine's guest, by path.
-	//
-	// Output only.
-	Mounts []Mount `json:"mounts,omitzero"`
-	// (IMMUTABLE) (OPTIONAL) The volume the machine boots from, which holds its files. On creation,
-	// a new volume of `boot_volume.size_bytes`, or `boot_volume.volume`; a new
-	// volume of 10 GiB if absent. In the answer, always `boot_volume.volume`:
-	// read the size and what is used with GetVolume.
-	BootVolume *BootVolume `json:"bootVolume,omitzero"`
-}
-
-// GetName returns the value of Name, or its zero value when absent.
-func (x *Machine) GetName() string {
-	if x == nil || x.Name == nil {
-		var zero string
-		return zero
-	}
-	return *x.Name
-}
-
-// GetDisplayName returns the value of DisplayName, or its zero value when absent.
-func (x *Machine) GetDisplayName() string {
-	if x == nil || x.DisplayName == nil {
-		var zero string
-		return zero
-	}
-	return *x.DisplayName
-}
-
-// GetState returns the value of State, or its zero value when absent.
-func (x *Machine) GetState() MachineState {
-	if x == nil || x.State == nil {
-		var zero MachineState
-		return zero
-	}
-	return *x.State
-}
-
-// GetCPUs returns the value of CPUs, or its zero value when absent.
-func (x *Machine) GetCPUs() int {
-	if x == nil || x.CPUs == nil {
-		var zero int
-		return zero
-	}
-	return *x.CPUs
-}
-
-// GetMemoryLimitBytes returns the value of MemoryLimitBytes, or its zero value when absent.
-func (x *Machine) GetMemoryLimitBytes() string {
-	if x == nil || x.MemoryLimitBytes == nil {
-		var zero string
-		return zero
-	}
-	return *x.MemoryLimitBytes
-}
-
-// GetImage returns the value of Image, or its zero value when absent.
-func (x *Machine) GetImage() string {
-	if x == nil || x.Image == nil {
-		var zero string
-		return zero
-	}
-	return *x.Image
-}
-
-// GetCreateTime returns the value of CreateTime, or its zero value when absent.
-func (x *Machine) GetCreateTime() time.Time {
-	if x == nil || x.CreateTime == nil {
-		var zero time.Time
-		return zero
-	}
-	return *x.CreateTime
-}
-
-// GetSSHUser returns the value of SSHUser, or its zero value when absent.
-func (x *Machine) GetSSHUser() string {
-	if x == nil || x.SSHUser == nil {
-		var zero string
-		return zero
-	}
-	return *x.SSHUser
-}
-
-// GetGuestVersion returns the value of GuestVersion, or its zero value when absent.
-func (x *Machine) GetGuestVersion() string {
-	if x == nil || x.GuestVersion == nil {
-		var zero string
-		return zero
-	}
-	return *x.GuestVersion
-}
-
-// GetStaleGuestVersion returns the value of StaleGuestVersion, or its zero value when absent.
-func (x *Machine) GetStaleGuestVersion() bool {
-	if x == nil || x.StaleGuestVersion == nil {
-		var zero bool
-		return zero
-	}
-	return *x.StaleGuestVersion
-}
-
-// GetDeleteTime returns the value of DeleteTime, or its zero value when absent.
-func (x *Machine) GetDeleteTime() time.Time {
-	if x == nil || x.DeleteTime == nil {
-		var zero time.Time
-		return zero
-	}
-	return *x.DeleteTime
-}
-
-// GetPurgeTime returns the value of PurgeTime, or its zero value when absent.
-func (x *Machine) GetPurgeTime() time.Time {
-	if x == nil || x.PurgeTime == nil {
-		var zero time.Time
-		return zero
-	}
-	return *x.PurgeTime
-}
-
-// GetIdentity returns the value of Identity, or its zero value when absent.
-func (x *Machine) GetIdentity() string {
-	if x == nil || x.Identity == nil {
-		var zero string
-		return zero
-	}
-	return *x.Identity
-}
-
-// GetBootVolume returns BootVolume, or nil when x is nil.
-func (x *Machine) GetBootVolume() *BootVolume {
-	if x == nil {
-		return nil
-	}
-	return x.BootVolume
-}
-
-// ListMachineFilesResponse is the contract's teleonomy.compute.v1.ListMachineFilesResponse.
-type ListMachineFilesResponse struct {
-	// Ordered by name. Each page is of the folder as it is then.
-	MachineFiles  []MachineFile `json:"machineFiles,omitzero"`
-	NextPageToken *string       `json:"nextPageToken,omitzero"`
-}
-
-// GetNextPageToken returns the value of NextPageToken, or its zero value when absent.
-func (x *ListMachineFilesResponse) GetNextPageToken() string {
-	if x == nil || x.NextPageToken == nil {
-		var zero string
-		return zero
-	}
-	return *x.NextPageToken
-}
-
-// MachineFile is the contract's teleonomy.compute.v1.MachineFile.
-//
-// A file or a folder in a machine, as the machine says.
-type MachineFile struct {
-	// The absolute path. A folder's, and that of a link to one, ends in `/`.
-	//
-	// Output only.
-	Path *string `json:"path,omitzero"`
-	// None for a folder.
-	//
-	// A 64-bit integer in decimal. Output only.
-	SizeBytes *string `json:"sizeBytes,omitzero"`
-	// Output only.
-	UpdateTime *time.Time `json:"updateTime,omitzero"`
-	// The version of the content. Only DownloadMachineFile and WriteMachineFile
-	// give it: a list does not read the files.
-	//
-	// Output only.
-	Etag *string `json:"etag,omitzero"`
-}
-
-// GetPath returns the value of Path, or its zero value when absent.
-func (x *MachineFile) GetPath() string {
-	if x == nil || x.Path == nil {
-		var zero string
-		return zero
-	}
-	return *x.Path
-}
-
-// GetSizeBytes returns the value of SizeBytes, or its zero value when absent.
-func (x *MachineFile) GetSizeBytes() string {
-	if x == nil || x.SizeBytes == nil {
-		var zero string
-		return zero
-	}
-	return *x.SizeBytes
-}
-
-// GetUpdateTime returns the value of UpdateTime, or its zero value when absent.
-func (x *MachineFile) GetUpdateTime() time.Time {
-	if x == nil || x.UpdateTime == nil {
-		var zero time.Time
-		return zero
-	}
-	return *x.UpdateTime
-}
-
-// GetEtag returns the value of Etag, or its zero value when absent.
-func (x *MachineFile) GetEtag() string {
-	if x == nil || x.Etag == nil {
-		var zero string
-		return zero
-	}
-	return *x.Etag
-}
-
-// ListProcessesResponse is the contract's teleonomy.compute.v1.ListProcessesResponse.
-type ListProcessesResponse struct {
-	// Ordered by pid.
-	Processes []Process `json:"processes,omitzero"`
-}
-
 // AddMachineFolderResponse is the contract's teleonomy.compute.v1.AddMachineFolderResponse.
 type AddMachineFolderResponse struct {
 }
@@ -3066,8 +3137,7 @@ type GenerateTunnelTicketResponse struct {
 	// The CA certificates, PEM, that the gateway's TLS certificate chains to.
 	// Trust exactly these for `uri`, not the system's roots: the gateway's
 	// certificate is from a private CA, and this answer, over the control
-	// API's own TLS, is where its trust comes from (as a kubeconfig's
-	// `certificate-authority-data`). Empty: the system's roots.
+	// API's own TLS, is where its trust comes from. Empty: the system's roots.
 	CaCertificates *string `json:"caCertificates,omitzero"`
 }
 
@@ -3384,9 +3454,9 @@ type SkillRevision struct {
 	SHA256 *string `json:"sha256,omitzero"`
 	// A 64-bit integer in decimal. Output only.
 	SizeBytes *string `json:"sizeBytes,omitzero"`
-	// Who made it: a person's id (`usr_…`), a service token
-	// (`organizations/…/tokens/…`) or an agent's identity
-	// (`projects/…/identities/…`).
+	// Who made it: a person's id (`usr_…`) or a service token
+	// (`organizations/…/tokens/…`). A revision made before agents were refused
+	// may name an agent's identity (`projects/…/identities/…`).
 	//
 	// Output only.
 	Creator *string `json:"creator,omitzero"`
@@ -3584,8 +3654,10 @@ type Volume struct {
 	//
 	// Output only.
 	Machine *string `json:"machine,omitzero"`
-	// The managed identity whose volume this is: it is kept when its machine
-	// is removed, and the identity's next machine boots from it. Empty for
+	// The identity of the machine the volume was made with, when that
+	// identity outlives its machines: one given to CreateMachine in
+	// `identity`. It says where the volume comes from and decides nothing: any
+	// machine of the project boots from the volume or attaches it. Empty for
 	// any other volume.
 	//
 	// Output only.
@@ -3598,6 +3670,16 @@ type Volume struct {
 	//
 	// Output only.
 	Reconciling *bool `json:"reconciling,omitzero"`
+	// (OPTIONAL) Whether the volume is deleted, with its files, when the machine that
+	// boots from it is removed for good: by ExpungeMachine, or at the
+	// `purge_time` of a deleted machine. False unless it was set, so a volume
+	// is kept: it then stays in the project with no machine, and another
+	// machine can boot from it or attach it. Set on a new volume by
+	// CreateMachine's `boot_volume.auto_delete` or by CreateVolume, and
+	// changed by UpdateVolume. A machine that only has the volume attached
+	// never deletes it. Always set in an answer for a volume of
+	// `KIND_DISK`. An update that leaves it out keeps it as it is.
+	AutoDelete Nullable[bool] `json:"autoDelete,omitzero"`
 }
 
 // GetName returns the value of Name, or its zero value when absent.
@@ -4020,9 +4102,8 @@ type UsageGroup struct {
 	// The project; only with `USAGE_GROUP_BY_PROJECT` and
 	// `USAGE_GROUP_BY_RESOURCE`.
 	Project *string `json:"project,omitzero"`
-	// The id of the machine (`mch_…`), of the volume (`vol_…`, or `shared` for
-	// the project's shared volume), or of the snapshot (`snp_…`); only with
-	// `USAGE_GROUP_BY_RESOURCE`.
+	// The id of the machine (`mch_…`), or of the volume (`vol_…`, or `shared`
+	// for the project's shared volume); only with `USAGE_GROUP_BY_RESOURCE`.
 	Resource *string `json:"resource,omitzero"`
 	// The machine, or for a volume the machine that has it; only with
 	// `USAGE_GROUP_BY_RESOURCE`, and only while that machine exists, deleted
@@ -4056,12 +4137,6 @@ type UsageGroup struct {
 	//
 	// A 64-bit integer in decimal.
 	VolumeMiBHours *string `json:"volumeMibHours,omitzero"`
-	// What is stored of the snapshots, backups among them, in MiB·h, counted
-	// by the hour: compressed, and only what changed since the volume's
-	// snapshot before.
-	//
-	// A 64-bit integer in decimal.
-	SnapshotMiBHours *string `json:"snapshotMibHours,omitzero"`
 	// The size of the files in the shared volume, in MiB·h, added up every 6
 	// hours and counted by the hour. The organization's usage has it in a group
 	// without a project; a project's usage leaves it out.
@@ -4167,15 +4242,6 @@ func (x *UsageGroup) GetVolumeMiBHours() string {
 		return zero
 	}
 	return *x.VolumeMiBHours
-}
-
-// GetSnapshotMiBHours returns the value of SnapshotMiBHours, or its zero value when absent.
-func (x *UsageGroup) GetSnapshotMiBHours() string {
-	if x == nil || x.SnapshotMiBHours == nil {
-		var zero string
-		return zero
-	}
-	return *x.SnapshotMiBHours
 }
 
 // GetSharedVolumeMiBHours returns the value of SharedVolumeMiBHours, or its zero value when absent.
@@ -4632,11 +4698,134 @@ func (x *Statement) GetEffect() Effect {
 	return *x.Effect
 }
 
+// MachineState is the contract's teleonomy.compute.v1.Machine.State.
+type MachineState string
+
+// The values of MachineState that this version knows.
+const (
+	MachineStateUnspecified MachineState = "STATE_UNSPECIFIED"
+	MachineStateCreating    MachineState = "STATE_CREATING"
+	MachineStateRunning     MachineState = "STATE_RUNNING"
+	MachineStateSuspended   MachineState = "STATE_SUSPENDED"
+	MachineStateStopped     MachineState = "STATE_STOPPED"
+	MachineStateFailed      MachineState = "STATE_FAILED"
+	MachineStateDeleting    MachineState = "STATE_DELETING"
+	MachineStateStopping    MachineState = "STATE_STOPPING"
+)
+
+// Mount is a volume mounted in a machine's guest.
+type Mount struct {
+	// The volume: the project's shared volume, or a disk that the machine has
+	// as one more disk.
+	//
+	// Output only.
+	Volume *string `json:"volume,omitzero"`
+	// An absolute path in the guest.
+	//
+	// Output only.
+	Path *string `json:"path,omitzero"`
+	// Output only.
+	ReadOnly *bool `json:"readOnly,omitzero"`
+	// Output only.
+	State *MountState `json:"state,omitzero"`
+	// Why the last mount failed, as the guest said; empty unless FAILED.
+	//
+	// Output only.
+	Error *string `json:"error,omitzero"`
+}
+
+// GetVolume returns the value of Volume, or its zero value when absent.
+func (x *Mount) GetVolume() string {
+	if x == nil || x.Volume == nil {
+		var zero string
+		return zero
+	}
+	return *x.Volume
+}
+
+// GetPath returns the value of Path, or its zero value when absent.
+func (x *Mount) GetPath() string {
+	if x == nil || x.Path == nil {
+		var zero string
+		return zero
+	}
+	return *x.Path
+}
+
+// GetReadOnly returns the value of ReadOnly, or its zero value when absent.
+func (x *Mount) GetReadOnly() bool {
+	if x == nil || x.ReadOnly == nil {
+		var zero bool
+		return zero
+	}
+	return *x.ReadOnly
+}
+
+// GetState returns the value of State, or its zero value when absent.
+func (x *Mount) GetState() MountState {
+	if x == nil || x.State == nil {
+		var zero MountState
+		return zero
+	}
+	return *x.State
+}
+
+// GetError returns the value of Error, or its zero value when absent.
+func (x *Mount) GetError() string {
+	if x == nil || x.Error == nil {
+		var zero string
+		return zero
+	}
+	return *x.Error
+}
+
+// BootVolume is where a machine's boot volume comes from: one of these.
+//
+// At most one of `sizeBytes`, `volume` may be set.
+type BootVolume struct {
+	// A new volume of this size in bytes, made with the machine. At least 8 GiB and at most the control API's limit, 500 GiB
+	// unless configured; INVALID_ARGUMENT otherwise, with the limit and how
+	// to ask for more.
+	//
+	// A 64-bit integer in decimal.
+	SizeBytes *string `json:"sizeBytes,omitzero"`
+	// A volume of the machine's project that no other machine boots from,
+	// deleted or not (FAILED_PRECONDITION otherwise). Its own `auto_delete`
+	// says whether it goes with the machine. A volume of another project is
+	// INVALID_ARGUMENT.
+	Volume *string `json:"volume,omitzero"`
+	// (OPTIONAL) The new volume's `auto_delete`: whether it is deleted with the machine.
+	// False if absent, so the volume is kept. With `volume` it is
+	// INVALID_ARGUMENT, true or false: that volume has its own, which
+	// UpdateVolume changes. Not in an answer: read it with GetVolume.
+	//
+	// Input only.
+	AutoDelete Nullable[bool] `json:"autoDelete,omitzero"`
+}
+
+// GetSizeBytes returns the value of SizeBytes, or its zero value when absent.
+func (x *BootVolume) GetSizeBytes() string {
+	if x == nil || x.SizeBytes == nil {
+		var zero string
+		return zero
+	}
+	return *x.SizeBytes
+}
+
+// GetVolume returns the value of Volume, or its zero value when absent.
+func (x *BootVolume) GetVolume() string {
+	if x == nil || x.Volume == nil {
+		var zero string
+		return zero
+	}
+	return *x.Volume
+}
+
 // AgentConfigSkillUse is the contract's teleonomy.agents.v1.AgentConfig.SkillUse.
 //
 // SkillUse is one skill the agents get.
 type AgentConfigSkillUse struct {
-	// A skill of the identity's project, `projects/…/skills/…`.
+	// A skill of the machine's project, `projects/…/skills/…`.
 	//
 	// Required.
 	Skill *string `json:"skill,omitzero"`
@@ -4730,163 +4919,6 @@ func (x *AgentConfigMCPServer) GetCommand() string {
 	return *x.Command
 }
 
-// Message is the contract's teleonomy.sessions.v1.Message.
-type Message struct {
-	// Output only.
-	Role *string `json:"role,omitzero"`
-	// Output only.
-	Text *string `json:"text,omitzero"`
-}
-
-// GetRole returns the value of Role, or its zero value when absent.
-func (x *Message) GetRole() string {
-	if x == nil || x.Role == nil {
-		var zero string
-		return zero
-	}
-	return *x.Role
-}
-
-// GetText returns the value of Text, or its zero value when absent.
-func (x *Message) GetText() string {
-	if x == nil || x.Text == nil {
-		var zero string
-		return zero
-	}
-	return *x.Text
-}
-
-// MachineState is the contract's teleonomy.compute.v1.Machine.State.
-type MachineState string
-
-// The values of MachineState that this version knows.
-const (
-	MachineStateUnspecified MachineState = "STATE_UNSPECIFIED"
-	MachineStateCreating    MachineState = "STATE_CREATING"
-	MachineStateRunning     MachineState = "STATE_RUNNING"
-	MachineStateSuspended   MachineState = "STATE_SUSPENDED"
-	MachineStateStopped     MachineState = "STATE_STOPPED"
-	MachineStateFailed      MachineState = "STATE_FAILED"
-	MachineStateDeleting    MachineState = "STATE_DELETING"
-	MachineStateStopping    MachineState = "STATE_STOPPING"
-)
-
-// Mount is a volume mounted in a machine's guest.
-type Mount struct {
-	// The volume: the project's shared volume, or a disk that the machine has
-	// as one more disk.
-	//
-	// Output only.
-	Volume *string `json:"volume,omitzero"`
-	// An absolute path in the guest.
-	//
-	// Output only.
-	Path *string `json:"path,omitzero"`
-	// Output only.
-	ReadOnly *bool `json:"readOnly,omitzero"`
-	// Output only.
-	State *MountState `json:"state,omitzero"`
-	// Why the last mount failed, as the guest said; empty unless FAILED.
-	//
-	// Output only.
-	Error *string `json:"error,omitzero"`
-}
-
-// GetVolume returns the value of Volume, or its zero value when absent.
-func (x *Mount) GetVolume() string {
-	if x == nil || x.Volume == nil {
-		var zero string
-		return zero
-	}
-	return *x.Volume
-}
-
-// GetPath returns the value of Path, or its zero value when absent.
-func (x *Mount) GetPath() string {
-	if x == nil || x.Path == nil {
-		var zero string
-		return zero
-	}
-	return *x.Path
-}
-
-// GetReadOnly returns the value of ReadOnly, or its zero value when absent.
-func (x *Mount) GetReadOnly() bool {
-	if x == nil || x.ReadOnly == nil {
-		var zero bool
-		return zero
-	}
-	return *x.ReadOnly
-}
-
-// GetState returns the value of State, or its zero value when absent.
-func (x *Mount) GetState() MountState {
-	if x == nil || x.State == nil {
-		var zero MountState
-		return zero
-	}
-	return *x.State
-}
-
-// GetError returns the value of Error, or its zero value when absent.
-func (x *Mount) GetError() string {
-	if x == nil || x.Error == nil {
-		var zero string
-		return zero
-	}
-	return *x.Error
-}
-
-// BootVolume is where a machine's boot volume comes from: one of these.
-//
-// At most one of `sizeBytes`, `volume`, `sourceSnapshot` may be set.
-type BootVolume struct {
-	// A new volume of this size in bytes, made with the machine and removed
-	// with it. At least 8 GiB and at most the control API's limit, 500 GiB
-	// unless configured; INVALID_ARGUMENT otherwise, with the limit and how
-	// to ask for more.
-	//
-	// A 64-bit integer in decimal.
-	SizeBytes *string `json:"sizeBytes,omitzero"`
-	// A volume of the machine's project that no other machine boots from,
-	// deleted or not (FAILED_PRECONDITION otherwise). It is kept when the
-	// machine is removed. A volume of another project is INVALID_ARGUMENT.
-	Volume *string `json:"volume,omitzero"`
-	// A new volume with the files of this snapshot of the machine's project,
-	// of the snapshot's size, made with the machine and removed with it. The
-	// machine gets SSH host keys of its own. The files are all there, also
-	// what the snapshot's machine was signed in to. The snapshot must be
-	// `STATE_READY` (FAILED_PRECONDITION otherwise).
-	SourceSnapshot *string `json:"sourceSnapshot,omitzero"`
-}
-
-// GetSizeBytes returns the value of SizeBytes, or its zero value when absent.
-func (x *BootVolume) GetSizeBytes() string {
-	if x == nil || x.SizeBytes == nil {
-		var zero string
-		return zero
-	}
-	return *x.SizeBytes
-}
-
-// GetVolume returns the value of Volume, or its zero value when absent.
-func (x *BootVolume) GetVolume() string {
-	if x == nil || x.Volume == nil {
-		var zero string
-		return zero
-	}
-	return *x.Volume
-}
-
-// GetSourceSnapshot returns the value of SourceSnapshot, or its zero value when absent.
-func (x *BootVolume) GetSourceSnapshot() string {
-	if x == nil || x.SourceSnapshot == nil {
-		var zero string
-		return zero
-	}
-	return *x.SourceSnapshot
-}
-
 // Process is one process in a machine's guest, as the guest reported it.
 type Process struct {
 	PID *int `json:"pid,omitzero"`
@@ -4959,6 +4991,32 @@ func (x *Process) GetCommand() string {
 		return zero
 	}
 	return *x.Command
+}
+
+// Message is the contract's teleonomy.sessions.v1.Message.
+type Message struct {
+	// Output only.
+	Role *string `json:"role,omitzero"`
+	// Output only.
+	Text *string `json:"text,omitzero"`
+}
+
+// GetRole returns the value of Role, or its zero value when absent.
+func (x *Message) GetRole() string {
+	if x == nil || x.Role == nil {
+		var zero string
+		return zero
+	}
+	return *x.Role
+}
+
+// GetText returns the value of Text, or its zero value when absent.
+func (x *Message) GetText() string {
+	if x == nil || x.Text == nil {
+		var zero string
+		return zero
+	}
+	return *x.Text
 }
 
 // MachineUsagePoint is what a machine used in one bucket of time: the mean
@@ -5130,9 +5188,8 @@ const (
 
 // ProjectResourceCount is the contract's teleonomy.directory.v1.ProjectResourceCount.
 type ProjectResourceCount struct {
-	// What is counted, such as `machines`, `identities`, `credentials` or
-	// `vpns`. `managedIdentities` are the identities among `identities` that
-	// the platform manages, and `serviceTokens` the project's live tokens.
+	// What is counted, such as `machines`, `volumes`, `identities` or
+	// `credentials`. `serviceTokens` are the project's live tokens.
 	//
 	// Output only.
 	Kind *string `json:"kind,omitzero"`
