@@ -69,7 +69,7 @@ Read a pointer field with its `Get` method, which returns the zero value when th
 | Duration | `*teleonomy.Duration`, made with `teleonomy.NewDuration` |
 | Bytes | `[]byte`, encoded as base64 |
 | Any JSON value | `json.RawMessage`, where nil is omitted and `null` is sent |
-| Field that a response can set to null | `teleonomy.Nullable[T]` |
+| Field that can be null; set it with `teleonomy.NewNullable(value)` | `teleonomy.Nullable[T]` |
 | Enum | A string type with constants |
 
 An enum value from a newer server is returned unchanged. Response fields that this version does not know are ignored. The API refuses unknown fields in a request, so the SDK does not carry them into a later write.

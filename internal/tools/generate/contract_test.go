@@ -200,6 +200,9 @@ func filled(t *testing.T, typ reflect.Type) reflect.Value {
 	case teleonomy.Nullable[string]:
 		value.Set(reflect.ValueOf(teleonomy.NewNullable("1")))
 		return value
+	case teleonomy.Nullable[bool]:
+		value.Set(reflect.ValueOf(teleonomy.NewNullable(true)))
+		return value
 	case teleonomy.Nullable[teleonomy.Double]:
 		value.Set(reflect.ValueOf(teleonomy.NewNullable(teleonomy.Double(0.5))))
 		return value

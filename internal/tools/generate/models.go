@@ -128,6 +128,8 @@ func (m *models) fieldType(s *schema, nested string) (goType, error) {
 		return goType{name: "int", pointer: true}, nil
 	case "boolean:":
 		return goType{name: "bool", pointer: true}, nil
+	case "boolean|null:":
+		return goType{name: "Nullable[bool]"}, nil
 	case "array:":
 		if s.Items == nil {
 			return goType{}, errors.New("unsupported array without items")
